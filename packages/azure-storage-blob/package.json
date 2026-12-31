@@ -31,8 +31,8 @@
   "homepage": "https://flystorage.dev/adapter/azure-storage-blob/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
-    "directory": "packages/aws-s3"
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
+    "directory": "packages/azure-storage-blob"
   },
   "license": "MIT"
 }

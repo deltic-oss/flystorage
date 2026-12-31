@@ -29,7 +29,7 @@
   "homepage": "https://flystorage.dev/tools/mount-manager/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/mount-manager"
   },
   "license": "MIT"

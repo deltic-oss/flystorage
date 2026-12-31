@@ -6,3 +6,6 @@ node_modules
 bin/*
 fixtures/test-files/
 .node-version
+
+# Written by scripts/dependency-changesets.ts for the release at hand.
+.changeset/dependencies-*.md
