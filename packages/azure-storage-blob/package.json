@@ -3,7 +3,7 @@
   "type": "module",
   "version": "1.2.0",
   "dependencies": {
-    "@azure/storage-blob": "^12.31.0",
+    "@azure/storage-blob": "^12.34.0",
     "@flystorage/file-storage": "workspace:^",
     "@flystorage/stream-mime-type": "workspace:^"
   },
