@@ -34,7 +34,7 @@
     "directory": "packages/multer-storage"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.14"
   },
   "license": "MIT",
   "devDependencies": {

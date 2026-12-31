@@ -38,7 +38,7 @@
     "directory": "packages/aws-s3"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.14"
   },
   "license": "MIT"
 }

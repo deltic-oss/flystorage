@@ -35,7 +35,7 @@
     "directory": "packages/azure-storage-blob"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.14"
   },
   "license": "MIT"
 }

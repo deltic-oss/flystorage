@@ -56,8 +56,8 @@ npm i -S @flystorage/aws-s3
 npm i -S @flystorage/local-fs
 ```
 
-The packages need Node.js 22 or later, and are published as ES modules only. From CommonJS,
-`require()` can load them on Node.js 22.12 and later; before that, use `await import()`.
+The packages need Node.js 22.14 or later. They are published as ES modules only, which
+`require()` can load too.
 
 ## Local Usage
 ```typescript

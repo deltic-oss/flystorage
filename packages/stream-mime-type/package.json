@@ -27,7 +27,7 @@
     "directory": "packages/stream-mime-type"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.14"
   },
   "license": "MIT"
 }

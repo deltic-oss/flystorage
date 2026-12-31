@@ -10,4 +10,4 @@
 "@flystorage/stream-mime-type": major
 ---
 
-Require Node.js 22 or later
+Require Node.js 22.14 or later

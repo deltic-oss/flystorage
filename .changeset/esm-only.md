@@ -12,4 +12,4 @@
 
 Publish ES modules only
 
-The CommonJS build is gone. `import` works as before. From CommonJS, `require()` can load the package on Node.js 22.12 and later; on older versions, use `await import()`.
+The CommonJS build is gone. `import` works as before, and so does `require()`, which loads ES modules in the Node.js versions that the package supports.

@@ -33,7 +33,7 @@
     "directory": "packages/mount-manager"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.14"
   },
   "license": "MIT"
 }
