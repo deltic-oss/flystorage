@@ -60,7 +60,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         if: inputs.runtime == 'bun'
         with:
-          bun-version: ${{ inputs.version }}
+          bun-version: ${{ matrix.version }}.x
       - name: Install NPM dependencies using Bun
         if: inputs.runtime == 'bun'
         run: bun install

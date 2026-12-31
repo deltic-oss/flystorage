@@ -51,7 +51,7 @@ describe('mount manager', () => {
     });
 
     test('deleting a non-existing file is OK', async () => {
-        await expect(mountManager.deleteFile('first://404.txt')).resolves.not.toThrow();
+        await expect(mountManager.deleteFile('first://404.txt')).resolves.toBeUndefined();
     });
 
     test('copying a file in the same filesystem', async () => {
@@ -82,6 +82,19 @@ describe('mount manager', () => {
         expect(await mountManager.fileExists('first://file.txt')).toEqual(true);
         expect(await mountManager.fileExists('second://new-file.txt')).toEqual(true);
         expect(await mountManager.readToString('second://new-file.txt')).toEqual('copied');
+    });
+
+    test('reusing options across filesystems retains the visibility of each file', async () => {
+        await mountManager.write('first://public.txt', 'public', {visibility: 'public'});
+        await mountManager.write('first://private.txt', 'private', {visibility: 'private'});
+        const options = {retainVisibility: true};
+
+        await mountManager.copyFile('first://public.txt', 'second://public.txt', options);
+        await mountManager.copyFile('first://private.txt', 'second://private.txt', options);
+
+        expect(await mountManager.visibility('second://public.txt')).toEqual('public');
+        expect(await mountManager.visibility('second://private.txt')).toEqual('private');
+        expect(options).toEqual({retainVisibility: true});
     });
 
     test('moving a file in the same filesystem', async () => {

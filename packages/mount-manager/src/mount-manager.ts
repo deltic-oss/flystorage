@@ -399,11 +399,11 @@ export class MountManager implements FileStoragePublicMethods {
 
     if (visibility === undefined && retainVisibility) {
       visibility = await sourceFilesystem.visibility(relativePath);
-      options.visibility = visibility;
     }
 
+    const writeOptions = visibility === undefined ? options : { ...options, visibility };
     const contents = await sourceFilesystem.read(relativePath, options);
-    await destinationFilesystem.write(relativeToPath, contents, options);
+    await destinationFilesystem.write(relativeToPath, contents, writeOptions);
   }
 
   private async moveFileAcrossFilesystems(source: string, destination: string, options?: MoveFileOptions): Promise<void> {
