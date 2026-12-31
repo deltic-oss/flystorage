@@ -33,6 +33,9 @@
     "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/multer-storage"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT",
   "devDependencies": {
     "@types/body-parser": "^1.19.5",

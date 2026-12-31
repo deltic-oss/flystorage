@@ -37,5 +37,8 @@
     "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/aws-s3"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT"
 }

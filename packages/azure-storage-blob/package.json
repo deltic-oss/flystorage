@@ -34,5 +34,8 @@
     "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/azure-storage-blob"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT"
 }

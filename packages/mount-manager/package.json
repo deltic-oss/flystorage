@@ -32,5 +32,8 @@
     "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/mount-manager"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT"
 }

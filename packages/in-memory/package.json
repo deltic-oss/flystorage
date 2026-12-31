@@ -35,5 +35,8 @@
     "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/in-memory"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT"
 }
