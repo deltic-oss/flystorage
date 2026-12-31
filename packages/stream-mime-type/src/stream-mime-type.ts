@@ -2,7 +2,6 @@ import {Readable} from 'node:stream';
 import {parse} from 'node:path';
 import {lookup as mimeTimeForExt} from 'mime-types';
 import {PassThrough} from 'node:stream';
-import {dynamicallyImport} from '@flystorage/dynamic-import';
 
 function concatUint8Arrays(input: Uint8Array[]): Uint8Array {
     const length = input.reduce((l, a) => l + a.byteLength, 0);
@@ -59,7 +58,7 @@ export async function resolveMimeType(
     const [head, readable] = await streamHead(stream, 4100);
 
     if (fileTypeImport === undefined) {
-        fileTypeImport = dynamicallyImport<FileTypePackage>('file-type');
+        fileTypeImport = import('file-type');
     }
 
     if (fileTypes === undefined) {

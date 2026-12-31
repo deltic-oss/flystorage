@@ -13,5 +13,8 @@
     "target": "es2022",
     "strict": true,
     "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@flystorage/*": ["./packages/*/src/index.ts"]
+    }
   }
 }

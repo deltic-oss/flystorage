@@ -78,7 +78,7 @@ jobs:
           AZURE_DSN: "${{ secrets.AZURE_DSN }}"
       - name: Run relevant tests using Bun
         run: |
-          pnpm run build:only
+          pnpm run build
           bun test --timeout 10000 packages
         if: inputs.runtime == 'bun'
         env:
