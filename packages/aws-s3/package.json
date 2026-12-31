@@ -3,9 +3,9 @@
   "type": "module",
   "version": "1.2.0",
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1004.0",
-    "@aws-sdk/lib-storage": "^3.1004.0",
-    "@aws-sdk/s3-request-presigner": "^3.1004.0",
+    "@aws-sdk/client-s3": "^3.1198.0",
+    "@aws-sdk/lib-storage": "^3.1198.0",
+    "@aws-sdk/s3-request-presigner": "^3.1198.0",
     "@flystorage/file-storage": "workspace:^",
     "@flystorage/stream-mime-type": "workspace:^",
     "mime-types": "^3.0.2"
