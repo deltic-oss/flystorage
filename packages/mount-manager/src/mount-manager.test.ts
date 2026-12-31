@@ -51,7 +51,7 @@ describe('mount manager', () => {
     });
 
     test('deleting a non-existing file is OK', async () => {
-        await expect(mountManager.deleteFile('first://404.txt')).resolves.not.toThrow();
+        await expect(mountManager.deleteFile('first://404.txt')).resolves.toBeUndefined();
     });
 
     test('copying a file in the same filesystem', async () => {
