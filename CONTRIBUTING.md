@@ -4,10 +4,13 @@ The repository uses [pnpm](https://pnpm.io); the version is in `package.json`.
 
 ```bash
 pnpm install
-pnpm build   # compile every package with tsdown, and check what would be published
-pnpm lint    # type check
-pnpm vitest  # the S3, Azure and Google Cloud tests need credentials
+node --run build   # compile every package with tsdown, and check what would be published
+node --run lint    # type check
+node --run vitest  # the S3, Azure and Google Cloud tests need credentials
 ```
+
+Scripts run with `node --run`, so that they do not depend on the package manager. pnpm is for what
+concerns the workspace: installing, running something in every package, and publishing.
 
 ## Describe your change
 
@@ -49,7 +52,7 @@ Both workflows do nothing until this is done.
    permissions: Contents, Pull requests, Issues, Workflows, Checks and Commit statuses (read and
    write), Administration and Dependabot alerts (read). Install it on this repository only.
 2. On npm, publish `@flystorage/mount-manager` once by hand, since npm only trusts a workflow for a
-   package that exists: `pnpm build && pnpm --filter @flystorage/mount-manager publish --access public`.
+   package that exists: `node --run build && pnpm --filter @flystorage/mount-manager publish --access public`.
 3. Let the release workflow publish each package (npm 11.15 or later, asks for your second factor):
 
    ```bash
