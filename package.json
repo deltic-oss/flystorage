@@ -6,10 +6,10 @@
     "build": "tsdown",
     "watch": "tsdown --watch",
     "clean": "rm -rf ./packages/*/dist/",
-    "clean:build": "pnpm run clean && pnpm run build",
+    "clean:build": "node --run clean && node --run build",
     "ts": "node --import tsx/esm",
     "lint": "tsc --noEmit --incremental false",
-    "test": "pnpm run lint && pnpm run vitest",
+    "test": "node --run lint && node --run vitest",
     "vitest": "vitest run"
   },
   "devDependencies": {
