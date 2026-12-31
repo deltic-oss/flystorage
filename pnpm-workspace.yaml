@@ -10,5 +10,3 @@ blockExoticSubdeps: true
 allowBuilds:
   # Its postinstall checks the platform binary (vite, tsx).
   esbuild: true
-  # Its postinstall only downloads a fallback when the platform binary is missing.
-  '@swc/core': false

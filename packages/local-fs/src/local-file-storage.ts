@@ -23,7 +23,6 @@ import {join, extname, dirname, sep} from 'node:path';
 import {Readable} from 'stream';
 import {pipeline} from 'stream/promises';
 import {PortableUnixVisibilityConversion, UnixVisibilityConversion} from './unix-visibility.js';
-import {dynamicallyImport} from '@flystorage/dynamic-import';
 import {PreparedUploadsAreNotSupported, PreparedUploadStrategy} from '@flystorage/file-storage';
 import {PassThrough} from 'node:stream';
 
@@ -137,7 +136,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     async mimeType(path: string, options: MimeTypeOptions): Promise<string> {
         maybeAbort(options.abortSignal);
         if (fileTypeImport === undefined) {
-            fileTypeImport = dynamicallyImport<FileTypePackage>('file-type');
+            fileTypeImport = import('file-type');
         }
 
         if (fileTypes === undefined) {

@@ -30,4 +30,4 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Run build
-        run: node --run build:only
+        run: node --run build
