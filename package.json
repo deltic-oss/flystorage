@@ -3,10 +3,10 @@
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "scripts": {
-    "build": "pnpm run build:only && pnpm -r run patch",
+    "build": "node --run build:only && pnpm -r run patch",
     "build:only": "pnpm -r run compile",
-    "clean:build": "pnpm run clean && pnpm run build",
-    "watch": "concurrently pnpm:watch:*",
+    "clean:build": "node --run clean && node --run build",
+    "watch": "concurrently node:watch:*",
     "watch:file-storage": "pnpm --filter ./packages/file-storage run watch",
     "watch:stream-mime-type": "pnpm --filter ./packages/stream-mime-type run watch",
     "watch:local": "pnpm --filter ./packages/local-fs run watch",
@@ -14,7 +14,7 @@
     "clean": "rm -rf ./packages/*/dist/",
     "ts": "node --import tsx/esm",
     "lint": "tsc --noEmit --incremental false",
-    "test": "pnpm run lint && pnpm run vitest",
+    "test": "node --run lint && node --run vitest",
     "vitest": "vitest run"
   },
   "devDependencies": {
