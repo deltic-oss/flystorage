@@ -25,5 +25,8 @@
     "directory": "packages/dynamic-import"
   },
   "keywords": [],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "file-type": "^21.3.4"
+  }
 }

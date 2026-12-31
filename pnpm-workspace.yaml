@@ -1,0 +1,14 @@
+packages:
+  - packages/*
+
+# pnpm 12's supply-chain defaults, stated so a pnpm upgrade cannot relax them.
+minimumReleaseAge: 1440
+strictDepBuilds: true
+blockExoticSubdeps: true
+
+# Install scripts run only for packages set to true; an install fails on any package that has one and is not listed.
+allowBuilds:
+  # Its postinstall checks the platform binary (vite, tsx).
+  esbuild: true
+  # Its postinstall only downloads a fallback when the platform binary is missing.
+  '@swc/core': false

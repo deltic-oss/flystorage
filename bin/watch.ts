@@ -10,7 +10,7 @@ const directories = (await readdir(path.resolve(process.cwd(), 'packages'), {
 
 const commands = directories.map(directory => ({
     name: directory,
-    command: `npm run watch -w ./packages/${directory} --if-present`
+    command: `pnpm --filter ./packages/${directory} run --if-present watch`
 }));
 
 console.log('starting', commands);

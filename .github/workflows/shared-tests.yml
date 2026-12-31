@@ -45,25 +45,22 @@ jobs:
       - name: Checkout the repository
         uses: actions/checkout@v7
 
+      # The pnpm version comes from packageManager in package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+      # The Bun jobs need Node.js too: it compiles the packages that the tests import.
       - name: Install Node.js
-        if: inputs.runtime == 'node'
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.version }}
-      - uses: ./.github/actions/install-dependencies
-        if: inputs.runtime == 'node'
-        name: Install NPM dependencies
-        with:
-          cache-key: ${{inputs.os}}-${{inputs.runtime}}-npm-${{ matrix.node }}-${{ hashFiles('**/package-lock.json') }}
-          cache-restore-keys: ${{inputs.os}}-${{inputs.runtime}}-npm-${{ matrix.node }}
-
-      - uses: oven-sh/setup-bun@v2
+          node-version: ${{ inputs.runtime == 'node' && matrix.version || '24' }}
+          cache: pnpm
+      - name: Install Bun
         if: inputs.runtime == 'bun'
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ matrix.version }}.x
-      - name: Install NPM dependencies using Bun
-        if: inputs.runtime == 'bun'
-        run: bun install
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Configure GCP access
         run: |
@@ -72,7 +69,7 @@ jobs:
           CONTENTS: "${{ secrets.GCS_KEY_CONTENTS }}"
 
       - name: Run relevant tests
-        run: "npm run test"
+        run: node --run test
         if: inputs.runtime == 'node'
         env:
           AWS_ACCESS_KEY_ID: "${{ secrets.AWS_ACCESS_KEY_ID }}"
@@ -81,7 +78,7 @@ jobs:
           AZURE_DSN: "${{ secrets.AZURE_DSN }}"
       - name: Run relevant tests using Bun
         run: |
-          npm run build:only
+          node --run build:only
           bun test --timeout 10000 packages
         if: inputs.runtime == 'bun'
         env:

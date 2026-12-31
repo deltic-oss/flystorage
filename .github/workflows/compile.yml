@@ -19,14 +19,15 @@ jobs:
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v7
+      # The pnpm version comes from packageManager in package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
       - name: Install Node.js
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      - uses: ./.github/actions/install-dependencies
-        name: Install NPM dependencies
-        with:
-          cache-key: npm-${{ matrix.node }}-${{ hashFiles('package-lock.json') }}
-          cache-restore-keys: npm-caches-${{ matrix.node }}
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       - name: Run build
-        run: npm run build:only
+        run: node --run build:only

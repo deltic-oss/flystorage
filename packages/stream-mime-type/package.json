@@ -3,7 +3,7 @@
   "type": "module",
   "version": "1.1.0",
   "dependencies": {
-    "@flystorage/dynamic-import": "^1.0.0",
+    "@flystorage/dynamic-import": "workspace:^",
     "file-type": "^21.3.4",
     "mime-types": "^3.0.2"
   },
@@ -23,7 +23,7 @@
     }
   },
   "scripts": {
-    "compile": "rm -rf ./dist/ && concurrently npm:compile:* && echo '{\"type\": \"commonjs\"}' > ./dist/cjs/package.json",
+    "compile": "rm -rf ./dist/ && concurrently node:compile:* && echo '{\"type\": \"commonjs\"}' > ./dist/cjs/package.json",
     "patch": "gsed -i 's/dynamicallyImport(/import(/g' dist/esm/stream-mime-type.js",
     "compile:esm": "tsc --outDir ./dist/esm/ --declaration false",
     "compile:cjs": "tsc --outDir ./dist/cjs/ --declaration false --module commonjs --moduleResolution node",
