@@ -12,6 +12,11 @@ export function errorToMessage(error: unknown): string {
 export abstract class FlystorageError extends Error implements OperationError {
     readonly code: string = 'unknown_error';
 
+    /**
+     * Whether the operation failed because the file does not exist, and not for another reason.
+     */
+    readonly wasFileNotFound: boolean;
+
     constructor(
         message: string,
         public readonly context: ErrorContext = {},
@@ -20,6 +25,7 @@ export abstract class FlystorageError extends Error implements OperationError {
         const options = cause === undefined ? undefined : {cause};
         // @ts-ignore TS2554
         super(message, options);
+        this.wasFileNotFound = wasFileNotFound(cause);
     }
 }
 
@@ -135,7 +141,7 @@ export class UnableToReadFile extends FlystorageError {
         context?: ErrorContext,
         cause?: unknown
     }) => new UnableToReadFile(
-        false,
+        wasFileNotFound(cause),
         `Unable to read the file. Reason: ${reason}`,
         context,
         cause,
@@ -151,6 +157,7 @@ export class UnableToReadFile extends FlystorageError {
 
 export class FileWasNotFound extends FlystorageError {
     public readonly code = 'flystorage.file_was_not_found';
+    public readonly wasFileNotFound = true;
 
     static atLocation = (location: string, {context = {}, cause = undefined}: {
         context?: ErrorContext,
@@ -163,7 +170,15 @@ export class FileWasNotFound extends FlystorageError {
 }
 
 export function isFileWasNotFound(error: unknown): error is FileWasNotFound {
-    return (typeof error === 'object' && (error as any).code === 'flystorage.file_was_not_found');
+    return (error as any)?.code === 'flystorage.file_was_not_found';
+}
+
+/**
+ * Tells whether an operation failed because the file does not exist. Use it on
+ * any error, it also recognizes the errors of another copy of this package.
+ */
+export function wasFileNotFound(error: unknown): boolean {
+    return (error as any)?.wasFileNotFound === true || isFileWasNotFound(error);
 }
 
 export class UnableToSetVisibility extends FlystorageError {
@@ -224,7 +239,7 @@ export class UnableToPrepareUploadRequest extends FlystorageError {
     static because = (reason: string, {context = {}, cause = undefined}: {
         context?: ErrorContext,
         cause?: unknown
-    }) => new UnableToGetTemporaryUrl(
+    }) => new UnableToPrepareUploadRequest(
         `Unable to prepare upload request. Reason: ${reason}`,
         context,
         cause,

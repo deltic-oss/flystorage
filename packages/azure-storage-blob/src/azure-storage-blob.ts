@@ -21,7 +21,6 @@ import {
     WriteOptions,
 } from '@flystorage/file-storage';
 import {
-    BlobDownloadResponseParsed,
     BlobGenerateSasUrlOptions,
     BlobGetPropertiesResponse,
     BlobProperties,
@@ -47,6 +46,23 @@ function maybeAbort(signal?: AbortSignal) {
     }
 }
 
+/**
+ * A missing container is a mistake in the configuration, which is not the same as a missing file.
+ */
+function isMissingFile(error: any): boolean {
+    return error?.statusCode === 404
+        && error.code !== 'ContainerNotFound'
+        && error.details?.errorCode !== 'ContainerNotFound';
+}
+
+async function detectMissingFile<T>(path: string, operation: () => Promise<T>): Promise<T> {
+    try {
+        return await operation();
+    } catch (error) {
+        throw isMissingFile(error) ? FileWasNotFound.atLocation(path, {context: {path}, cause: error}) : error;
+    }
+}
+
 export class AzureStorageBlobStorageAdapter implements StorageAdapter {
     private readonly prefixer: PathPrefixer;
 
@@ -60,7 +76,7 @@ export class AzureStorageBlobStorageAdapter implements StorageAdapter {
     async copyFile(from: string, to: string, options: CopyFileOptions): Promise<void> {
         const fromUrl = this.blockClient(from).url;
         maybeAbort(options.abortSignal);
-        await this.blockClient(to).syncCopyFromURL(fromUrl, {abortSignal: options.abortSignal});
+        await detectMissingFile(from, () => this.blockClient(to).syncCopyFromURL(fromUrl, {abortSignal: options.abortSignal}));
     }
     async moveFile(from: string, to: string, options: MoveFileOptions): Promise<void> {
         await this.copyFile(from, to, options);
@@ -101,22 +117,9 @@ export class AzureStorageBlobStorageAdapter implements StorageAdapter {
     async read(path: string, options: MiscellaneousOptions): Promise<FileContents> {
         maybeAbort(options.abortSignal);
         const blob = this.blockClient(path);
-        let response: BlobDownloadResponseParsed;
-
-        try {
-            response = await blob.download(undefined, undefined, {
-                abortSignal: options.abortSignal,
-            });
-        } catch (err) {
-            if ((err as any).statusCode === 404) {
-                throw FileWasNotFound.atLocation(path, {
-                    context: {path, options},
-                    cause: err,
-                })
-            }
-
-            throw err;
-        }
+        const response = await detectMissingFile(path, () => blob.download(undefined, undefined, {
+            abortSignal: options.abortSignal,
+        }));
 
         if (!response.readableStreamBody) {
             throw new Error('No readable stream body in response.');
@@ -141,9 +144,9 @@ export class AzureStorageBlobStorageAdapter implements StorageAdapter {
         maybeAbort(options.abortSignal);
 
         const blob = this.blockClient(path);
-        const properties = await blob.getProperties({
+        const properties = await detectMissingFile(path, () => blob.getProperties({
             abortSignal: options.abortSignal,
-        });
+        }));
 
         return this.mapToStatEntry(path, properties);
     }
@@ -318,7 +321,7 @@ export class AzureStorageBlobStorageAdapter implements StorageAdapter {
         }
 
         const blob = this.blockClient(path);
-        const properties = await blob.getProperties({abortSignal: options.abortSignal});
+        const properties = await detectMissingFile(path, () => blob.getProperties({abortSignal: options.abortSignal}));
         const etag = properties.etag;
 
         if (etag === undefined) {

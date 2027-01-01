@@ -27,7 +27,11 @@ describe('mount manager', () => {
     });
 
     test('trying to read a file that does not exist', async () => {
-        await expect(mountManager.readToString('first://404.txt')).rejects.toThrow();
+        await expect(mountManager.readToString('first://404.txt')).rejects.toMatchObject({wasFileNotFound: true});
+        await expect(mountManager.stat('first://404.txt')).rejects.toMatchObject({wasFileNotFound: true});
+        await expect(mountManager.copyFile('first://404.txt', 'first://to.txt')).rejects.toMatchObject({wasFileNotFound: true});
+        await expect(mountManager.copyFile('first://404.txt', 'second://to.txt')).rejects.toMatchObject({wasFileNotFound: true});
+        await expect(mountManager.moveFile('first://404.txt', 'second://to.txt')).rejects.toMatchObject({wasFileNotFound: true});
     });
 
     test('trying to see if a non-existing file exists', async () => {

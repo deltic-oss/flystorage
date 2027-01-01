@@ -132,6 +132,27 @@ async function readInvoice(storage: FileStorageReader, id: string): Promise<Buff
 
 `FileStorage` implements all three, and so does `MountManager` from `@flystorage/mount-manager`.
 
+## Handle a missing file
+Every error says whether the operation failed because the file does not exist. That way you can tell it
+apart from, for example, a network problem, without checking if the file exists first:
+
+```typescript
+import {wasFileNotFound} from '@flystorage/file-storage';
+
+try {
+    return await storage.readToString('settings.json');
+} catch (error) {
+    if (wasFileNotFound(error)) {
+        return defaultSettings;
+    }
+
+    throw error;
+}
+```
+
+The original error is the `cause`. Deleting a file that does not exist is not an error. Some services hide
+that a file is missing when you have no permission to list files, S3 for example, and then it is not recognized.
+
 ## Author
 Flystorage is built by the maintainer of [Flysystem](https://flysystem.thephpleague.com), a
 filesystem abstraction for PHP. This brings along over

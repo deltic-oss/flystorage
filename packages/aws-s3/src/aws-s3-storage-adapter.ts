@@ -9,7 +9,6 @@ import {
     GetObjectAclOutput,
     GetObjectCommand,
     GetObjectCommandInput,
-    GetObjectCommandOutput,
     HeadObjectCommand,
     ListObjectsV2Command,
     ListObjectsV2Output,
@@ -120,6 +119,23 @@ function maybeAbort(signal?: AbortSignal) {
     }
 }
 
+/**
+ * A missing bucket is a mistake in the configuration, which is not the same as a missing file.
+ */
+function isMissingFile(error: unknown): boolean {
+    return error instanceof S3ServiceException
+        && error.$metadata.httpStatusCode === 404
+        && error.name !== 'NoSuchBucket';
+}
+
+async function detectMissingFile<T>(path: string, operation: () => Promise<T>): Promise<T> {
+    try {
+        return await operation();
+    } catch (error) {
+        throw isMissingFile(error) ? FileWasNotFound.atLocation(path, {context: {path}, cause: error}) : error;
+    }
+}
+
 export class AwsS3StorageAdapter implements StorageAdapter {
     private readonly prefixer: PathPrefixer;
 
@@ -158,12 +174,12 @@ export class AwsS3StorageAdapter implements StorageAdapter {
             ? {ACL: this.visibilityToAcl(visibility)}
             : {};
 
-        await this.client.send(new CopyObjectCommand({
+        await detectMissingFile(from, () => this.client.send(new CopyObjectCommand({
             Bucket: this.options.bucket,
             CopySource: posix.join('/', this.options.bucket, encodePath(this.prefixer.prefixFilePath(from))),
             Key: this.prefixer.prefixFilePath(to),
             ...acl,
-        }), {abortSignal: options.abortSignal});
+        }), {abortSignal: options.abortSignal}));
     }
     async moveFile(from: string, to: string, options: MoveFileOptions): Promise<void> {
         await this.copyFile(from, to, options);
@@ -295,12 +311,12 @@ export class AwsS3StorageAdapter implements StorageAdapter {
 
     async visibility(path: string, options: MiscellaneousOptions): Promise<string> {
         maybeAbort(options.abortSignal);
-        const response: GetObjectAclOutput = await this.client.send(new GetObjectAclCommand({
+        const response: GetObjectAclOutput = await detectMissingFile(path, () => this.client.send(new GetObjectAclCommand({
             Bucket: this.options.bucket,
             Key: this.prefixer.prefixFilePath(path),
         }), {
             abortSignal: options.abortSignal,
-        });
+        }));
 
         const publicRead = response.Grants?.some(grant =>
             grant.Grantee?.URI === 'http://acs.amazonaws.com/groups/global/AllUsers'
@@ -405,25 +421,12 @@ export class AwsS3StorageAdapter implements StorageAdapter {
     async read(path: string, options: MiscellaneousOptions): Promise<FileContents> {
         maybeAbort(options.abortSignal);
 
-        let response: GetObjectCommandOutput;
-
-        try {
-            response = await this.client.send(new GetObjectCommand({
-                Bucket: this.options.bucket,
-                Key: this.prefixer.prefixFilePath(path),
-            }), {
-                abortSignal: options.abortSignal,
-            });
-        } catch (err) {
-            if (err instanceof S3ServiceException && err.$metadata.httpStatusCode === 404) {
-                throw FileWasNotFound.atLocation(path, {
-                    context: {path, options},
-                    cause: err,
-                });
-            }
-
-            throw err;
-        }
+        const response = await detectMissingFile(path, () => this.client.send(new GetObjectCommand({
+            Bucket: this.options.bucket,
+            Key: this.prefixer.prefixFilePath(path),
+        }), {
+            abortSignal: options.abortSignal,
+        }));
 
         if (response.Body instanceof Readable || response.Body instanceof ReadableStream) {
             return response.Body;
@@ -434,12 +437,12 @@ export class AwsS3StorageAdapter implements StorageAdapter {
 
     async stat(path: string, options: MiscellaneousOptions): Promise<StatEntry> {
         maybeAbort(options.abortSignal);
-        const response = await this.client.send(new HeadObjectCommand({
+        const response = await detectMissingFile(path, () => this.client.send(new HeadObjectCommand({
             Bucket: this.options.bucket,
             Key: this.prefixer.prefixFilePath(path),
         }), {
             abortSignal: options.abortSignal,
-        });
+        }));
 
         return {
             path,
@@ -604,13 +607,13 @@ export class AwsS3StorageAdapter implements StorageAdapter {
 
     async changeVisibility(path: string, visibility: string, options: MiscellaneousOptions): Promise<void> {
         maybeAbort(options.abortSignal);
-        await this.client.send(new PutObjectAclCommand({
+        await detectMissingFile(path, () => this.client.send(new PutObjectAclCommand({
             Bucket: this.options.bucket,
             Key: this.prefixer.prefixFilePath(path),
             ACL: this.visibilityToAcl(visibility),
         }), {
             abortSignal: options.abortSignal,
-        });
+        }));
     }
 
     async fileExists(path: string, options: MiscellaneousOptions): Promise<boolean> {
@@ -668,13 +671,13 @@ export class AwsS3StorageAdapter implements StorageAdapter {
 
         const responseKey = algo === 'ETAG' ? 'ETag' : `Checksum${algo}` as const;
 
-        const response = await this.client.send(new HeadObjectCommand({
+        const response = await detectMissingFile(path, () => this.client.send(new HeadObjectCommand({
             Bucket: this.options.bucket,
             Key: this.prefixer.prefixFilePath(path),
             ...algo === 'ETAG' ? {} : {ChecksumMode: 'ENABLED'},
         }), {
             abortSignal: options.abortSignal,
-        });
+        }));
 
         const checksum = response[responseKey];
 

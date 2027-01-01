@@ -14,7 +14,7 @@ import {
     MimeTypeOptions,
     UploadRequestOptions,
     UploadRequest,
-    MiscellaneousOptions, FileWasNotFound,
+    MiscellaneousOptions, FileWasNotFound, isFileWasNotFound,
 } from '@flystorage/file-storage';
 import {lookup} from "mime-types";
 import {createReadStream, createWriteStream, Dirent, Stats} from 'node:fs';
@@ -80,6 +80,18 @@ function maybeAbort(signal?: AbortSignal) {
     }
 }
 
+function isMissingFile(error: unknown): boolean {
+    return (error as any)?.code === 'ENOENT';
+}
+
+async function detectMissingFile<T>(path: string, operation: () => Promise<T>): Promise<T> {
+    try {
+        return await operation();
+    } catch (error) {
+        throw isMissingFile(error) ? FileWasNotFound.atLocation(path, {context: {path}, cause: error}) : error;
+    }
+}
+
 export class LocalStorageAdapter implements StorageAdapter {
     private prefixer: PathPrefixer;
 
@@ -101,10 +113,10 @@ export class LocalStorageAdapter implements StorageAdapter {
         maybeAbort(options.abortSignal);
         await this.ensureParentDirectoryExists(to, options);
         maybeAbort(options.abortSignal);
-        await copyFile(
+        await detectMissingFile(from, () => copyFile(
             this.prefixer.prefixFilePath(from),
             this.prefixer.prefixFilePath(to),
-        );
+        ));
     }
     async moveFile(from: string, to: string, options: MoveFileOptions): Promise<void> {
         maybeAbort(options.abortSignal);
@@ -112,10 +124,10 @@ export class LocalStorageAdapter implements StorageAdapter {
         maybeAbort(options.abortSignal);
         await this.ensureParentDirectoryExists(to, options);
         maybeAbort(options.abortSignal);
-        await rename(
+        await detectMissingFile(from, () => rename(
             this.prefixer.prefixFilePath(from),
             this.prefixer.prefixFilePath(to),
-        );
+        ));
     }
 
     prepareUpload(path: string, options: UploadRequestOptions): Promise<UploadRequest> {
@@ -149,7 +161,7 @@ export class LocalStorageAdapter implements StorageAdapter {
 
         // file-type lists its extensions without the leading dot
         if (supportedExtensions.has(extension.slice(1))) {
-            const result = await fileTypeFromFile(this.prefixer.prefixFilePath(path));
+            const result = await detectMissingFile(path, () => fileTypeFromFile(this.prefixer.prefixFilePath(path)));
             maybeAbort(options.abortSignal);
 
             if (result !== undefined) {
@@ -219,7 +231,7 @@ export class LocalStorageAdapter implements StorageAdapter {
         readStream.on('error', error => {
             readStream.unpipe(errorProxy);
 
-            if ((error as any).message?.includes('ENOENT')) {
+            if (isMissingFile(error)) {
                 errorProxy.destroy(FileWasNotFound.atLocation(path, {
                     cause: error,
                     context: {path, options},
@@ -286,9 +298,9 @@ export class LocalStorageAdapter implements StorageAdapter {
 
     private async doStat(path: string, type: 'file' | 'directory' = 'file'): Promise<StatEntry> {
         return this.mapStatToEntry(
-            await stat(type === 'file'
+            await detectMissingFile(path, () => stat(type === 'file'
                 ? this.prefixer.prefixFilePath(path)
-                : this.prefixer.prefixDirectoryPath(path)),
+                : this.prefixer.prefixDirectoryPath(path))),
             path,
         );
     }
@@ -301,7 +313,7 @@ export class LocalStorageAdapter implements StorageAdapter {
 
             return stat.isFile;
         } catch (e) {
-            if (typeof e === 'object' && (e as any).code === 'ENOENT') {
+            if (isFileWasNotFound(e)) {
                 return false;
             }
 
@@ -346,10 +358,10 @@ export class LocalStorageAdapter implements StorageAdapter {
     async changeVisibility(path: string, visibility: string, options: MiscellaneousOptions): Promise<void> {
         maybeAbort(options.abortSignal);
 
-        await chmod(
+        await detectMissingFile(path, () => chmod(
             this.prefixer.prefixFilePath(path),
             this.visibilityConversion.visibilityToFilePermissions(visibility),
-        );
+        ));
     }
 
     async visibility(path: string, options: MiscellaneousOptions): Promise<string> {
@@ -370,7 +382,7 @@ export class LocalStorageAdapter implements StorageAdapter {
 
             return stat.isDirectory;
         } catch (e) {
-            if (typeof e === 'object' && ['ENOTDIR', 'ENOENT'].includes((e as any).code)) {
+            if (isFileWasNotFound(e) || (e as any)?.code === 'ENOTDIR') {
                 return false;
             }
 

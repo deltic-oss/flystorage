@@ -146,7 +146,7 @@ describe('LocalStorageAdapter', () => {
     });
 
     test('resolving the mime-type of a missing image fails', async () => {
-        await expect(storage.mimeType('missing.png')).rejects.toThrowError('ENOENT');
+        await expect(storage.mimeType('missing.png')).rejects.toMatchObject({wasFileNotFound: true});
     });
 
     test('retrieving the size of a file', async () => {
@@ -304,6 +304,28 @@ describe('LocalStorageAdapter', () => {
 
     test('trying to copy a file that does not exist', async () => {
         await expect(storage.copyFile('from.txt', 'to.txt')).rejects.toThrow();
+    });
+
+    test.each<[string, () => Promise<unknown>]>([
+        ['readToString', () => storage.readToString('404.txt')],
+        ['stat', () => storage.stat('404.txt')],
+        ['fileSize', () => storage.fileSize('404.txt')],
+        ['lastModified', () => storage.lastModified('404.txt')],
+        ['mimeType', () => storage.mimeType('404.png')],
+        ['checksum', () => storage.checksum('404.txt')],
+        ['visibility', () => storage.visibility('404.txt')],
+        ['changeVisibility', () => storage.changeVisibility('404.txt', Visibility.PUBLIC)],
+        ['copyFile', () => storage.copyFile('404.txt', 'to.txt')],
+        ['moveFile', () => storage.moveFile('404.txt', 'to.txt')],
+    ])('%s tells that a file does not exist', async (_name, operation) => {
+        await expect(operation()).rejects.toMatchObject({wasFileNotFound: true});
+    });
+
+    test('a directory is not a missing file', async () => {
+        await storage.createDirectory('directory');
+
+        await expect(storage.readToString('directory')).rejects.not.toMatchObject({wasFileNotFound: true});
+        await expect(storage.fileSize('directory')).rejects.toMatchObject({wasFileNotFound: false});
     });
 
     test('trying to read a file that does not exist', async () => {

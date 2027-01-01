@@ -45,6 +45,20 @@ describe('FileStorage', () => {
         await expect(storage.write('lol/../../text.txt', 'contents')).rejects.toThrow();
     });
 
+    test('a failing prepared upload strategy', async () => {
+        const storage = new FileStorage(new InMemoryStorageAdapter(), undefined, {
+            preparedUploadStrategy: {
+                prepareUpload: async () => {
+                    throw new Error('Not today.');
+                },
+            },
+        });
+
+        await expect(storage.prepareUpload('file.txt', {expiresAt: Date.now()})).rejects.toMatchObject({
+            code: 'flystorage.unable_to_prepare_upload_request',
+        });
+    });
+
     test('supplying a prepared upload strategy', async () => {
         const storage = new FileStorage(
             new InMemoryStorageAdapter(),
