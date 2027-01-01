@@ -1,0 +1,83 @@
+# Installs the packed packages in a project of their own and uses them there (packed/smoke-test.mjs).
+# release.yml runs this on the files it is about to publish.
+name: Smoke test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_call:
+    inputs:
+      artifact-id:
+        description: The artifact with the packed packages. Without it, they are built and packed here.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Build and pack
+    if: inputs.artifact-id == ''
+    runs-on: ubuntu-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: node --run build
+      - name: Pack
+        run: node --run pack
+      - name: Upload the packed packages
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packed-packages
+          path: packed/tarballs
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke-test:
+    name: Node.js ${{ matrix.node }}
+    needs: pack
+    # Also when there was nothing to pack, which skips the job that this one needs.
+    if: ${{ !cancelled() && (inputs.artifact-id != '' || needs.pack.result == 'success') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The first one is the minimum in "engines" of every package.
+        node: ['22.14.0', '24', '26']
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Download the packed packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ inputs.artifact-id || needs.pack.outputs.artifact-id }}
+          path: packed/tarballs
+      - name: Install and use the packages
+        run: node packed/smoke-test.mjs packed/tarballs

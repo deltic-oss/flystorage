@@ -57,7 +57,8 @@ npm i -S @flystorage/local-fs
 ```
 
 The packages need Node.js 22.14 or later. They are published as ES modules only, which
-`require()` can load too.
+`require()` can load too. Jest has a loader of its own: run it with
+`NODE_OPTIONS=--experimental-vm-modules`, and load the packages with `import()`.
 
 ## Local Usage
 ```typescript

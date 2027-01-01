@@ -7,6 +7,7 @@ pnpm install
 node --run build   # compile every package with tsdown, and check what would be published
 node --run lint    # type check
 node --run vitest  # the S3, Azure and Google Cloud tests need credentials
+node --run smoke-test  # pack every package, and use them in a project of their own
 ```
 
 Scripts run with `node --run`, so that they do not depend on the package manager. pnpm is for what
@@ -23,7 +24,9 @@ Every push to `main` runs `.github/workflows/release.yml`:
 
 1. When there are unreleased changes, it opens or updates a PR named "Version Packages", with the new
    versions and changelogs.
-2. Merging that PR publishes the packages to npm and creates the GitHub releases.
+2. Merging that PR packs the packages, runs the smoke test on those files (`packed/smoke-test.mjs`,
+   which also runs on every PR), publishes the same files to npm and creates the GitHub releases.
+   When the smoke test fails, nothing is published.
 
 To publish by hand, use `pnpm publish`, never `npm publish`: only pnpm replaces the `workspace:^`
 versions.

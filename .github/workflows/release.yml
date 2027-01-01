@@ -137,9 +137,19 @@ jobs:
         with:
           publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
 
+  # Uses the very files that the next job publishes.
+  smoke-test:
+    name: Smoke test
+    needs: pack
+    permissions:
+      contents: read
+    uses: ./.github/workflows/smoke-test.yml
+    with:
+      artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+
   publish:
     name: Publish to npm
-    needs: pack
+    needs: [pack, smoke-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write # for the tags and GitHub releases
