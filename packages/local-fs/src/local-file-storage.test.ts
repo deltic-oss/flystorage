@@ -15,6 +15,9 @@ import {closeReadable} from "@flystorage/file-storage";
 const rootDirectory = path.resolve(process.cwd(), 'fixtures/test-files');
 let storage: FileStorageReadWriter;
 
+// Windows has no file permissions to derive a visibility from.
+const testWithPermissions = path.sep === '/' ? test : test.skip;
+
 describe('LocalStorageAdapter', () => {
     beforeEach(() => {
         const testSegment = randomBytes(10).toString('hex');
@@ -93,7 +96,7 @@ describe('LocalStorageAdapter', () => {
         expect(await storage.directoryExists('directory')).toEqual(false);
     });
 
-    test('files written with private visibility have private visibility', async () => {
+    testWithPermissions('files written with private visibility have private visibility', async () => {
         await storage.write('test.txt', 'contents', {
             visibility: Visibility.PRIVATE,
         });
@@ -189,7 +192,7 @@ describe('LocalStorageAdapter', () => {
         expect(listing.map(l => l.path).sort()).toEqual(['file-1.txt', 'file-2.txt']);
     });
 
-    test('file file visibility can be changes', async () => {
+    testWithPermissions('file file visibility can be changes', async () => {
         await storage.write('file.txt', 'contents', {
             visibility: Visibility.PUBLIC,
         });
