@@ -217,6 +217,27 @@ describe('AzureStorageBlobStorageAdapter', () => {
         expect(contents).toEqual('something');
     });
 
+    test('overriding response headers through a temporary URL', async () => {
+        await storage.write('something.txt', 'something');
+
+        const url = await storage.temporaryUrl('something.txt', {
+            expiresAt: Date.now() + 600000,
+            responseHeaders: {
+                'Cache-Control': 'no-store',
+                'Content-Disposition': 'attachment; filename="other name.txt"',
+                'Content-Language': 'nl-NL',
+                'Content-Type': 'text/csv',
+            },
+        });
+        const response = await fetch(url);
+
+        expect(response.status).toEqual(200);
+        expect(response.headers.get('Cache-Control')).toEqual('no-store');
+        expect(response.headers.get('Content-Disposition')).toEqual('attachment; filename="other name.txt"');
+        expect(response.headers.get('Content-Language')).toEqual('nl-NL');
+        expect(response.headers.get('Content-Type')).toEqual('text/csv');
+    });
+
     test('uploading using a prepared request', async () => {
         const request = await storage.prepareUpload('prepared/request-file.txt', {
             expiresAt: Date.now() + 60 * 1000,

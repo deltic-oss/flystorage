@@ -280,9 +280,19 @@ export class AzureStorageBlobStorageAdapter implements StorageAdapter {
         return this.blockClient(path).url;
     }
     async temporaryUrl(path: string, options: TemporaryUrlOptions): Promise<string> {
+        const responseHeaders = {
+            ...this.options.temporaryUrlOptions?.responseHeaders,
+            ...options.responseHeaders,
+        };
+
         return await this.blockClient(path).generateSasUrl({
             expiresOn: normalizeExpiryToDate(options.expiresAt),
             permissions: BlobSASPermissions.parse('r'),
+            cacheControl: responseHeaders['Cache-Control'],
+            contentDisposition: responseHeaders['Content-Disposition'],
+            contentEncoding: responseHeaders['Content-Encoding'],
+            contentLanguage: responseHeaders['Content-Language'],
+            contentType: responseHeaders['Content-Type'],
             ...(this.options.temporaryUrlOptions ?? {}),
         });
     }
