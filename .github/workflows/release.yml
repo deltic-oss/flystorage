@@ -50,6 +50,10 @@ jobs:
     needs: select-mode
     if: needs.select-mode.outputs.mode == 'version'
     runs-on: ubuntu-latest
+    # Has the app's private key, and is only available on main (CONTRIBUTING.md).
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: read
     steps:
@@ -151,6 +155,8 @@ jobs:
     name: Publish to npm
     needs: [pack, smoke-test]
     runs-on: ubuntu-latest
+    # npm only accepts a release from this environment, which is only available on main.
+    environment: release
     permissions:
       contents: write # for the tags and GitHub releases
       id-token: write # for trusted publishing
