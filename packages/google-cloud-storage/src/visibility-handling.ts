@@ -63,9 +63,9 @@ export class LegacyVisibilityHandling implements VisibilityHandlingForGoogleClou
 
     async determineVisibility(file: File): Promise<string> {
         try {
-            const [, metadata] = await file.acl.get({entity: 'allUsers'});
+            const [acl] = await file.acl.get({entity: 'allUsers'});
 
-            return metadata.role === 'READER' ? Visibility.PUBLIC : Visibility.PRIVATE;
+            return !Array.isArray(acl) && acl.role === 'READER' ? Visibility.PUBLIC : Visibility.PRIVATE;
         } catch (error) {
             if (!(error instanceof GaxiosError) || error.status !== 404) {
                 throw error;
