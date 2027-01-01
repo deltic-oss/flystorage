@@ -145,26 +145,25 @@ export class LocalStorageAdapter implements StorageAdapter {
         }
 
         const {fileTypeFromFile, supportedExtensions} = fileTypes;
-        const extension = extname(path);
+        const extension = extname(path).toLowerCase();
 
-        if (!supportedExtensions.has(extension as any)) {
-            const mimetype = lookup(extension);
+        // file-type lists its extensions without the leading dot
+        if (supportedExtensions.has(extension.slice(1))) {
+            const result = await fileTypeFromFile(this.prefixer.prefixFilePath(path));
+            maybeAbort(options.abortSignal);
 
-            if (mimetype === false) {
-                throw new Error('Unable to resolve mime-type');
+            if (result !== undefined) {
+                return result.mime;
             }
-
-            return mimetype;
         }
 
-        const location = this.prefixer.prefixFilePath(path);
-        const result = await fileTypeFromFile(location);
+        const mimetype = lookup(extension);
 
-        if (result === undefined) {
+        if (mimetype === false) {
             throw new Error('Unable to resolve mime-type');
         }
 
-        return result.mime;
+        return mimetype;
     }
 
     async fileSize(path: string, options: MiscellaneousOptions): Promise<number> {

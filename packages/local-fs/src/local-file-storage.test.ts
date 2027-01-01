@@ -114,6 +114,41 @@ describe('LocalStorageAdapter', () => {
         expect(mimeType).toEqual('image/png');
     });
 
+    test.each(['image.gif', 'image.GIF'])('the mime-type of a png named %s comes from its contents', async (file) => {
+        const handle = createReadStream(path.resolve(process.cwd(), 'fixtures/screenshot.png'));
+        await storage.write(file, handle);
+        closeReadable(handle);
+
+        expect(await storage.mimeType(file)).toEqual('image/png');
+    });
+
+    test('resolving a mime-type that is only known by the contents of the file', async () => {
+        await storage.write('archive.lz', Buffer.from('LZIP\x01'));
+
+        expect(await storage.mimeType('archive.lz')).toEqual('application/lzip');
+    });
+
+    test.each([
+        ['empty.png', '', 'image/png'],
+        ['text.png', 'not an image', 'image/png'],
+        ['without-declaration.xml', '<root/>', 'application/xml'],
+        ['plain.txt', 'plain text', 'text/plain'],
+    ])('the mime-type of %s falls back to its extension', async (file, contents, expected) => {
+        await storage.write(file, contents);
+
+        expect(await storage.mimeType(file)).toEqual(expected);
+    });
+
+    test('failing to resolve a mime-type by contents and by extension', async () => {
+        await storage.write('unrecognized.lz', 'not an archive');
+
+        await expect(storage.mimeType('unrecognized.lz')).rejects.toThrowError('Unable to resolve mime-type');
+    });
+
+    test('resolving the mime-type of a missing image fails', async () => {
+        await expect(storage.mimeType('missing.png')).rejects.toThrowError('ENOENT');
+    });
+
     test('retrieving the size of a file', async () => {
         const contents = 'this is the contents of the file';
         await storage.write('something.txt', contents);
