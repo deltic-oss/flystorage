@@ -200,6 +200,9 @@ export class GoogleCloudStorageAdapter implements StorageAdapter {
         const [response] = await this.bucket.file(this.prefixer.prefixFilePath(path)).getSignedUrl({
             action: 'read',
             expires: options.expiresAt,
+            // Google Cloud Storage has no parameters for other headers
+            responseDisposition: options.responseHeaders?.['Content-Disposition'],
+            responseType: options.responseHeaders?.['Content-Type'],
         });
 
         return response;

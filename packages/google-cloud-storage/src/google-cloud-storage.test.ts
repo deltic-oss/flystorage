@@ -220,6 +220,25 @@ describe('GoogleCloudStorageAdapter', () => {
             expect(contents).toEqual('private contents');
         });
 
+        test('overriding response headers through a temporary URL', async () => {
+            await storage.write('path.txt', 'private contents', {
+                visibility: Visibility.PRIVATE,
+            });
+
+            const url = await storage.temporaryUrl('path.txt', {
+                expiresAt: Date.now() + 15 * 1000,
+                responseHeaders: {
+                    'Content-Disposition': 'attachment; filename="other name.txt"',
+                    'Content-Type': 'text/csv',
+                },
+            });
+            const response = await fetch(url);
+
+            expect(response.status).toEqual(200);
+            expect(response.headers.get('Content-Disposition')).toEqual('attachment; filename="other name.txt"');
+            expect(response.headers.get('Content-Type')).toEqual('text/csv');
+        });
+
         test('uploading using a prepared request', async () => {
             const request = await storage.prepareUpload('prepared/request-file.txt', {
                 expiresAt: Date.now() + 60 * 1000,
