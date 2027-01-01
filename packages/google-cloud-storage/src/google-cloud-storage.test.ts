@@ -84,6 +84,19 @@ describe('GoogleCloudStorageAdapter', () => {
             expect(await storage.fileSize('empty.txt')).toEqual(0);
         });
 
+        test.each<[string, () => Promise<unknown>]>([
+            ['readToString', () => storage.readToString('404.txt')],
+            ['stat', () => storage.stat('404.txt')],
+            ['fileSize', () => storage.fileSize('404.txt')],
+            ['lastModified', () => storage.lastModified('404.txt')],
+            ['mimeType', () => storage.mimeType('404.png')],
+            ['checksum', () => storage.checksum('404.txt')],
+            ['copyFile', () => storage.copyFile('404.txt', 'to.txt')],
+            ['moveFile', () => storage.moveFile('404.txt', 'to.txt')],
+        ])('%s tells that a file does not exist', async (_name, operation) => {
+            await expect(operation()).rejects.toMatchObject({wasFileNotFound: true});
+        });
+
         test('trying to read a file that does not exist', async () => {
             let was404 = false;
 

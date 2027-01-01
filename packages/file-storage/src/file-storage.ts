@@ -632,7 +632,7 @@ export class FileStorage implements FileStorageReadWriter {
 
         if (this.options.preparedUploadStrategy !== undefined) {
             try {
-                return this.options.preparedUploadStrategy.prepareUpload(path, options);
+                return await this.options.preparedUploadStrategy.prepareUpload(path, options);
             } catch (error) {
                 throw UnableToPrepareUploadRequest.because(
                     errorToMessage(error),

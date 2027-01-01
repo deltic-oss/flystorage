@@ -31,6 +31,18 @@ export type GoogleCloudStorageAdapterOptions = {
     prefix?: string,
 }
 
+function isMissingFile(error: unknown): boolean {
+    return error instanceof GaxiosError && error.status === 404;
+}
+
+async function detectMissingFile<T>(path: string, operation: () => Promise<T>): Promise<T> {
+    try {
+        return await operation();
+    } catch (error) {
+        throw isMissingFile(error) ? FileWasNotFound.atLocation(path, {context: {path}, cause: error}) : error;
+    }
+}
+
 export class GoogleCloudStorageAdapter implements StorageAdapter {
     private readonly prefixer: PathPrefixer;
     constructor(
@@ -65,7 +77,7 @@ export class GoogleCloudStorageAdapter implements StorageAdapter {
 
         readStream.on('error', err => {
             readStream.unpipe(errorHandler);
-            if (err instanceof GaxiosError && err.status === 404) {
+            if (isMissingFile(err)) {
                 errorHandler.destroy(FileWasNotFound.atLocation(path, {
                     context: {path},
                     cause: err,
@@ -92,9 +104,9 @@ export class GoogleCloudStorageAdapter implements StorageAdapter {
     }
 
     async copyFile(from: string, to: string, options: CopyFileOptions): Promise<void> {
-        await this.bucket.file(this.prefixer.prefixFilePath(from)).copy(
+        await detectMissingFile(from, () => this.bucket.file(this.prefixer.prefixFilePath(from)).copy(
             this.bucket.file(this.prefixer.prefixFilePath(to)),
-        );
+        ));
     }
 
     async moveFile(from: string, to: string, options: MoveFileOptions): Promise<void> {
@@ -103,7 +115,7 @@ export class GoogleCloudStorageAdapter implements StorageAdapter {
     }
 
     async stat(path: string): Promise<StatEntry> {
-        const [metadata] = await this.bucket.file(this.prefixer.prefixFilePath(path)).getMetadata();
+        const [metadata] = await detectMissingFile(path, () => this.bucket.file(this.prefixer.prefixFilePath(path)).getMetadata());
 
         return this.mapToStatEntry(metadata);
     }
@@ -236,7 +248,7 @@ export class GoogleCloudStorageAdapter implements StorageAdapter {
             throw ChecksumIsNotAvailable.checksumNotSupported(algo);
         }
 
-        const [metadata] = await this.bucket.file(this.prefixer.prefixFilePath(path)).getMetadata();
+        const [metadata] = await detectMissingFile(path, () => this.bucket.file(this.prefixer.prefixFilePath(path)).getMetadata());
 
         return algo === 'crc32c' ? metadata.crc32c! : metadata.md5Hash!;
     }

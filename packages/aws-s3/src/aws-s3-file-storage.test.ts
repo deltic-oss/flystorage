@@ -165,6 +165,29 @@ describe('aws-s3 file storage', () => {
 
     })
 
+    test.each<[string, () => Promise<unknown>]>([
+        ['readToString', () => storage.readToString('404.txt')],
+        ['stat', () => storage.stat('404.txt')],
+        ['fileSize', () => storage.fileSize('404.txt')],
+        ['lastModified', () => storage.lastModified('404.txt')],
+        ['mimeType', () => storage.mimeType('404.png')],
+        ['checksum', () => storage.checksum('404.txt')],
+        ['visibility', () => storage.visibility('404.txt')],
+        ['changeVisibility', () => storage.changeVisibility('404.txt', Visibility.PUBLIC)],
+        ['copyFile', () => storage.copyFile('404.txt', 'to.txt')],
+        ['moveFile', () => storage.moveFile('404.txt', 'to.txt')],
+    ])('%s tells that a file does not exist', async (_name, operation) => {
+        await expect(operation()).rejects.toMatchObject({wasFileNotFound: true});
+    });
+
+    test('a bucket that does not exist is not a missing file', async () => {
+        const storage = new FileStorage(new AwsS3StorageAdapter(client, {
+            bucket: `flystorage-${randomBytes(16).toString('hex')}`,
+        }));
+
+        await expect(storage.readToString('404.txt')).rejects.toMatchObject({wasFileNotFound: false});
+    });
+
     test('trying to read a file that does not exist', async () => {
         let was404 = false;
 

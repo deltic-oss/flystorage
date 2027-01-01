@@ -4,6 +4,7 @@ import {
     CopyFileOptions,
     CreateDirectoryOptions,
     FileContents,
+    FileWasNotFound,
     MimeTypeOptions,
     MoveFileOptions,
     PublicUrlOptions,
@@ -66,6 +67,16 @@ export class InMemoryStorageAdapter implements StorageAdapter {
         })
     }
 
+    private entryAt(path: string): FileEntry | DirectoryEntry {
+        const entry = this.entries.get(path);
+
+        if (entry === undefined) {
+            throw FileWasNotFound.atLocation(path, {context: {path}});
+        }
+
+        return entry;
+    }
+
     private ensureParentDirsExist(path: string, options: VisibilityOptions) {
         let parentDir = dirname(path);
 
@@ -81,9 +92,9 @@ export class InMemoryStorageAdapter implements StorageAdapter {
     }
 
     async read(path: string): Promise<FileContents> {
-        const file = this.entries.get(path);
+        const file = this.entryAt(path);
 
-        if (file?.type !== 'file') {
+        if (file.type !== 'file') {
             throw new Error(`Path "${path}" is not a file`);
         }
 
@@ -104,10 +115,10 @@ export class InMemoryStorageAdapter implements StorageAdapter {
         });
     }
     async copyFile(from: string, to: string, options: CopyFileOptions): Promise<void> {
-        const source = this.entries.get(from);
+        const source = this.entryAt(from);
 
-        if (source?.type !== 'file') {
-            throw new Error(`Source file ${from} does not exist`);
+        if (source.type !== 'file') {
+            throw new Error(`Source ${from} is not a file`);
         }
 
         this.ensureParentDirsExist(to, options);
@@ -121,13 +132,7 @@ export class InMemoryStorageAdapter implements StorageAdapter {
         await this.deleteFile(from);
     }
     async stat(path: string): Promise<StatEntry> {
-        const entry = this.entries.get(path);
-
-        if (entry === undefined) {
-            throw new Error(`No entry found for path "${path}"`);
-        }
-
-        return this.mapToStatEntry(entry);
+        return this.mapToStatEntry(this.entryAt(path));
     }
     private mapToStatEntry(entry: DirectoryEntry | FileEntry): StatEntry {
         if (entry.type === 'directory') {
@@ -167,9 +172,9 @@ export class InMemoryStorageAdapter implements StorageAdapter {
         }
     }
     async changeVisibility(path: string, visibility: string): Promise<void> {
-        const entry = this.entries.get(path);
+        const entry = this.entryAt(path);
 
-        if (entry?.type !== 'file') {
+        if (entry.type !== 'file') {
             throw new Error(`Path ${path} is not a file`);
         }
 
@@ -179,13 +184,7 @@ export class InMemoryStorageAdapter implements StorageAdapter {
         });
     }
     async visibility(path: string): Promise<string> {
-        const entry = this.entries.get(path);
-
-        if (entry === undefined) {
-            throw new Error(`Path ${path} does not exist`);
-        }
-
-        return entry.visibility ?? 'public';
+        return this.entryAt(path).visibility ?? 'public';
     }
     async deleteDirectory(path: string): Promise<void> {
         const entries = this.entries.values();
@@ -219,29 +218,29 @@ export class InMemoryStorageAdapter implements StorageAdapter {
         });
     }
     async mimeType(path: string, options: MimeTypeOptions): Promise<string> {
-        const entry = this.entries.get(path);
+        const entry = this.entryAt(path);
 
-        if (entry?.type !== 'file') {
-            throw new Error(`File ${path} does not exist`);
+        if (entry.type !== 'file') {
+            throw new Error(`Path ${path} is not a file`);
         }
 
         return await resolveMimeType(path, Buffer.from(entry.contents));
     }
     async lastModified(path: string): Promise<number> {
-        const entry = this.entries.get(path);
+        const entry = this.entryAt(path);
 
-        if (entry?.type !== 'file') {
-            throw new Error(`File ${path} does not exist`);
+        if (entry.type !== 'file') {
+            throw new Error(`Path ${path} is not a file`);
         }
 
         return entry.lastModifiedMs;
     }
 
     async fileSize(path: string): Promise<number> {
-        const entry = this.entries.get(path);
+        const entry = this.entryAt(path);
 
-        if (entry?.type !== 'file') {
-            throw new Error(`File ${path} does not exist`);
+        if (entry.type !== 'file') {
+            throw new Error(`Path ${path} is not a file`);
         }
 
         return Buffer.byteLength(entry.contents);
