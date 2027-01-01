@@ -141,6 +141,7 @@ export class GoogleCloudStorageAdapter implements StorageAdapter {
             isFile: true,
             isDirectory: false,
             path: this.prefixer.stripFilePath(file.name!),
+            size: file.size === undefined ? undefined : Number(file.size),
             lastModifiedMs: file.updated ? new Date(file.updated).getTime() : undefined,
             mimeType: file.contentType,
         };
