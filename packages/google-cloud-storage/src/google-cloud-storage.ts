@@ -27,17 +27,23 @@ import {
 } from './visibility-handling.js';
 import {PassThrough} from 'node:stream';
 
+// The same class for a CommonJS project, where TypeScript takes the types from another file.
+type CommonJSBucket = import('@google-cloud/storage', {with: {'resolution-mode': 'require'}}).Bucket;
+
 export type GoogleCloudStorageAdapterOptions = {
     prefix?: string,
 }
 
 export class GoogleCloudStorageAdapter implements StorageAdapter {
     private readonly prefixer: PathPrefixer;
+    private readonly bucket: Bucket;
+
     constructor(
-        private readonly bucket: Bucket,
+        bucket: Bucket | CommonJSBucket,
         readonly options: GoogleCloudStorageAdapterOptions = {},
         readonly visibilityHandling: VisibilityHandlingForGoogleCloudStorage = new UniformBucketLevelAccessVisibilityHandling()
     ) {
+        this.bucket = bucket as Bucket;
         this.prefixer = new PathPrefixer(options.prefix ?? '');
     }
 

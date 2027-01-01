@@ -1,10 +1,13 @@
 import {Visibility} from '@flystorage/file-storage';
 import {File, GaxiosError, PredefinedAcl} from '@google-cloud/storage';
 
-export interface VisibilityHandlingForGoogleCloudStorage {
-    changeVisibility(file: File, visibility: string): Promise<void>;
+// The same class for a CommonJS project, where TypeScript takes the types from another file.
+type CommonJSFile = import('@google-cloud/storage', {with: {'resolution-mode': 'require'}}).File;
 
-    determineVisibility(file: File): Promise<string>;
+export interface VisibilityHandlingForGoogleCloudStorage {
+    changeVisibility(file: File | CommonJSFile, visibility: string): Promise<void>;
+
+    determineVisibility(file: File | CommonJSFile): Promise<string>;
 
     visibilityToPredefinedAcl(visibility: string): PredefinedAcl | undefined,
 }
