@@ -3,6 +3,7 @@ import {GoogleCloudStorageAdapter} from './google-cloud-storage.js';
 import {
     FileStorage,
     FileStorageReadWriter,
+    isFile,
     UploadRequestHeaders,
     readableToString,
     UnableToReadFile, Visibility,
@@ -72,6 +73,15 @@ describe('GoogleCloudStorageAdapter', () => {
 
             expect(stat.path).toEqual('directory/b.txt');
             expect(typeof stat.lastModifiedMs).toEqual('number');
+            expect(stat.size).toEqual(8);
+        });
+
+        test('retrieving the size of a file', async () => {
+            await storage.write('file.txt', 'contents');
+            await storage.write('empty.txt', '');
+
+            expect(await storage.fileSize('file.txt')).toEqual(8);
+            expect(await storage.fileSize('empty.txt')).toEqual(0);
         });
 
         test('trying to read a file that does not exist', async () => {
@@ -139,6 +149,7 @@ describe('GoogleCloudStorageAdapter', () => {
             expect(non_deep_listing).toHaveLength(4);
             expect(deep_listing).toHaveLength(4);
             expect(non_deep_listing).toEqual(deep_listing);
+            expect(deep_listing.filter(isFile).map(file => file.size)).toEqual([8, 8]);
         });
     });
 
