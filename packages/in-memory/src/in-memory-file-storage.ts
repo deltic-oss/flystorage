@@ -144,6 +144,7 @@ export class InMemoryStorageAdapter implements StorageAdapter {
             visibility: entry.visibility,
             isFile: true,
             isDirectory: false,
+            size: entry.contents.byteLength,
             lastModifiedMs: entry.lastModifiedMs,
         }
     }
