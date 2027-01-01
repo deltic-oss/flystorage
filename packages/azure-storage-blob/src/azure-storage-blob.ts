@@ -31,6 +31,9 @@ import {
 import {resolveMimeType} from '@flystorage/stream-mime-type';
 import {dirname} from 'node:path';
 
+// The same class for a CommonJS project, where TypeScript takes the types from another file.
+type CommonJSContainerClient = import('@azure/storage-blob', {with: {'resolution-mode': 'require'}}).ContainerClient;
+
 
 export type AzureStorageBlobStorageAdapterOptions = {
     prefix?: string,
@@ -49,11 +52,13 @@ function maybeAbort(signal?: AbortSignal) {
 
 export class AzureStorageBlobStorageAdapter implements StorageAdapter {
     private readonly prefixer: PathPrefixer;
+    private readonly container: ContainerClient;
 
     constructor(
-        private readonly container: ContainerClient,
+        container: ContainerClient | CommonJSContainerClient,
         private readonly options: AzureStorageBlobStorageAdapterOptions = {},
     ) {
+        this.container = container as ContainerClient;
         this.prefixer = new PathPrefixer(options.prefix || '');
     }
 
