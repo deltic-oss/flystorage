@@ -113,6 +113,25 @@ await storage.deleteFile('some-file.txt');
 await storage.deleteDirectory('some-directory');
 ```
 
+## Depend on an interface
+In your own code, ask for what it needs instead of for the `FileStorage` class:
+
+| Interface | Methods |
+|---|---|
+| `FileStorageReader` | `read`, `readToString`, `readToUint8Array`, `readToBuffer`, `stat`, `statFile`, `list`, `fileExists`, `directoryExists`, `visibility`, `publicUrl`, `temporaryUrl`, `checksum`, `mimeType`, `lastModified`, `fileSize` |
+| `FileStorageWriter` | `write`, `deleteFile`, `createDirectory`, `deleteDirectory`, `moveFile`, `copyFile`, `changeVisibility`, `prepareUpload` |
+| `FileStorageReadWriter` | All of the above |
+
+```typescript
+import type {FileStorageReader} from '@flystorage/file-storage';
+
+async function readInvoice(storage: FileStorageReader, id: string): Promise<Buffer> {
+    return storage.readToBuffer(`invoices/${id}.pdf`);
+}
+```
+
+`FileStorage` implements all three, and so does `MountManager` from `@flystorage/mount-manager`.
+
 ## Author
 Flystorage is built by the maintainer of [Flysystem](https://flysystem.thephpleague.com), a
 filesystem abstraction for PHP. This brings along over

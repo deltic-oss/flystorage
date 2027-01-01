@@ -104,7 +104,13 @@ export interface StorageAdapter {
     fileSize(path: string, options: MiscellaneousOptions): Promise<number>;
 }
 
-export class DirectoryListing implements AsyncIterable<StatEntry> {
+export interface DirectoryListing extends AsyncIterable<StatEntry> {
+    toArray(sorted?: boolean): Promise<StatEntry[]>;
+
+    filter(filter: (entry: StatEntry) => boolean): DirectoryListing;
+}
+
+export class LazyDirectoryListing implements DirectoryListing {
     constructor(
         private readonly listing: AsyncGenerator<StatEntry>,
         private readonly path: string,
@@ -131,7 +137,7 @@ export class DirectoryListing implements AsyncIterable<StatEntry> {
             }
         })();
 
-        return new DirectoryListing(filtered, this.path, this.deep);
+        return new LazyDirectoryListing(filtered, this.path, this.deep);
     }
 
     async* [Symbol.asyncIterator]() {
@@ -263,7 +269,62 @@ function instrumentAbortSignal<Options extends MiscellaneousOptions>(options: Op
     return {...options, abortSignal};
 }
 
-export class FileStorage {
+export interface FileStorageReader {
+    read(path: string, options?: MiscellaneousOptions): Promise<Readable>;
+
+    readToString(path: string, options?: MiscellaneousOptions): Promise<string>;
+
+    readToUint8Array(path: string, options?: MiscellaneousOptions): Promise<Uint8Array>;
+
+    readToBuffer(path: string, options?: MiscellaneousOptions): Promise<Buffer>;
+
+    stat(path: string, options?: MiscellaneousOptions): Promise<StatEntry>;
+
+    statFile(path: string, options?: MiscellaneousOptions): Promise<FileInfo>;
+
+    list(path: string, options?: ListOptions): DirectoryListing;
+
+    fileExists(path: string, options?: MiscellaneousOptions): Promise<boolean>;
+
+    directoryExists(path: string, options?: MiscellaneousOptions): Promise<boolean>;
+
+    visibility(path: string, options?: VisibilityOptions): Promise<string>;
+
+    publicUrl(path: string, options?: PublicUrlOptions): Promise<string>;
+
+    temporaryUrl(path: string, options: TemporaryUrlOptions): Promise<string>;
+
+    checksum(path: string, options?: ChecksumOptions): Promise<string>;
+
+    mimeType(path: string, options?: MimeTypeOptions): Promise<string>;
+
+    lastModified(path: string, options?: MiscellaneousOptions): Promise<number>;
+
+    fileSize(path: string, options?: MiscellaneousOptions): Promise<number>;
+}
+
+export interface FileStorageWriter {
+    write(path: string, contents: FileContents, options?: WriteOptions): Promise<void>;
+
+    deleteFile(path: string, options?: MiscellaneousOptions): Promise<void>;
+
+    createDirectory(path: string, options?: CreateDirectoryOptions): Promise<void>;
+
+    deleteDirectory(path: string, options?: MiscellaneousOptions): Promise<void>;
+
+    moveFile(from: string, to: string, options?: MoveFileOptions): Promise<void>;
+
+    copyFile(from: string, to: string, options?: CopyFileOptions): Promise<void>;
+
+    changeVisibility(path: string, visibility: string, options?: VisibilityOptions): Promise<void>;
+
+    prepareUpload(path: string, options: UploadRequestOptions): Promise<UploadRequest>;
+}
+
+export interface FileStorageReadWriter extends FileStorageReader, FileStorageWriter {
+}
+
+export class FileStorage implements FileStorageReadWriter {
     private readonly pathNormalizer: PathNormalizer;
 
     constructor(
@@ -503,7 +564,7 @@ export class FileStorage {
             deep: options.deep ?? false,
         };
 
-        return new DirectoryListing(
+        return new LazyDirectoryListing(
             this.adapter.list(this.pathNormalizer.normalizePath(path), adapterOptions),
             path,
             adapterOptions.deep,

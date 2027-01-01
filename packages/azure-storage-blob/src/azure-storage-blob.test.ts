@@ -3,6 +3,7 @@ import {AzureStorageBlobStorageAdapter} from "./azure-storage-blob.js";
 import {randomBytes} from "crypto";
 import {
     FileStorage,
+    FileStorageReadWriter,
     UploadRequestHeaders,
     Visibility,
     readableToString,
@@ -20,7 +21,7 @@ describe('AzureStorageBlobStorageAdapter', () => {
         process.env.AZURE_DSN || "UseDevelopmentStorage=true;"
     );
     const container = blobService.getContainerClient('flysystem');
-    let storage: FileStorage;
+    let storage: FileStorageReadWriter;
 
     beforeAll(async () => {
         await container.createIfNotExists({ access: "container" });

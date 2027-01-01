@@ -2,6 +2,7 @@ import { Storage } from '@google-cloud/storage';
 import {GoogleCloudStorageAdapter} from './google-cloud-storage.js';
 import {
     FileStorage,
+    FileStorageReadWriter,
     UploadRequestHeaders,
     readableToString,
     UnableToReadFile, Visibility,
@@ -13,8 +14,8 @@ import {LegacyVisibilityHandling} from './visibility-handling.js';
 
 const testSegment = randomBytes(10).toString('hex');
 let adapter: GoogleCloudStorageAdapter;
-let storage: FileStorage;
-let cleanupStorage: FileStorage;
+let storage: FileStorageReadWriter;
+let cleanupStorage: FileStorageReadWriter;
 
 describe('GoogleCloudStorageAdapter', () => {
     const googleStorage = new Storage({keyFilename: resolve(process.cwd(), 'google-cloud-service-account.json')});
