@@ -1,4 +1,4 @@
-import {FileStorage, Visibility} from "@flystorage/file-storage";
+import {FileStorage, isFile, Visibility} from "@flystorage/file-storage";
 import {InMemoryStorageAdapter} from "./in-memory-file-storage.js";
 
 describe('InMemoryStorageAdapter', () => {
@@ -28,6 +28,17 @@ describe('InMemoryStorageAdapter', () => {
         const content = await storage.readToString('path.txt');
 
         expect(content).toEqual('content in azure');
+    });
+
+    test('getting the size of a file from its stat and from a listing', async () => {
+        await storage.write('euro.txt', '€');
+        await storage.write('empty.txt', '');
+
+        const listing = await storage.list('').toArray();
+
+        expect((await storage.statFile('euro.txt')).size).toEqual(3);
+        expect((await storage.statFile('empty.txt')).size).toEqual(0);
+        expect(listing.filter(isFile).map(file => file.size)).toEqual([0, 3]);
     });
 
     test('trying to read a file that does not exist', async () => {
