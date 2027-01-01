@@ -18,7 +18,7 @@ import {
     WriteOptions,
 } from '@flystorage/file-storage';
 import {Readable} from 'stream';
-import {Bucket, GetFilesOptions, File, GetSignedUrlConfig, ApiError} from '@google-cloud/storage';
+import {Bucket, GetFilesOptions, File, GetSignedUrlConfig, GaxiosError} from '@google-cloud/storage';
 import {resolveMimeType} from '@flystorage/stream-mime-type';
 import {pipeline} from 'node:stream/promises';
 import {
@@ -65,7 +65,7 @@ export class GoogleCloudStorageAdapter implements StorageAdapter {
 
         readStream.on('error', err => {
             readStream.unpipe(errorHandler);
-            if (err instanceof ApiError && err.code === 404) {
+            if (err instanceof GaxiosError && err.status === 404) {
                 errorHandler.destroy(FileWasNotFound.atLocation(path, {
                     context: {path},
                     cause: err,

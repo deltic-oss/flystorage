@@ -5,7 +5,7 @@
   "dependencies": {
     "@flystorage/file-storage": "workspace:^",
     "@flystorage/stream-mime-type": "workspace:^",
-    "@google-cloud/storage": "^7.19.0"
+    "@google-cloud/storage": "^9.1.0"
   },
   "description": "",
   "exports": {
