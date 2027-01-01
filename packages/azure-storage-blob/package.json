@@ -1,7 +1,7 @@
 {
   "name": "@flystorage/azure-storage-blob",
   "type": "module",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "dependencies": {
     "@azure/storage-blob": "^12.31.0",
     "@flystorage/file-storage": "workspace:^",

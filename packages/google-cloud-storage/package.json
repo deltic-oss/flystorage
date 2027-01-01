@@ -1,7 +1,7 @@
 {
   "name": "@flystorage/google-cloud-storage",
   "type": "module",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "dependencies": {
     "@flystorage/file-storage": "workspace:^",
     "@flystorage/stream-mime-type": "workspace:^",
