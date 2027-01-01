@@ -1,3 +1,4 @@
+import {sep} from 'node:path';
 import {CorruptedPathDetected, PathNormalizerV1, PathTraversalDetected} from './path-normalizer.js';
 
 describe('PathNormalizerV1', () => {
@@ -34,5 +35,32 @@ describe('PathNormalizerV1', () => {
         ['s\x09i.php'],
     ])('detecting funky whitespace on "%s"', (path) => {
         expect(() => normalizer.normalizePath(path)).toThrow(CorruptedPathDetected.unexpectedWhitespace(path));
+    });
+
+    const testOnWindows = sep === '\\' ? test : test.skip;
+    const testOnPosix = sep === '/' ? test : test.skip;
+
+    testOnWindows.each([
+        ['path\\to\\dir', 'path/to/dir'],
+        ['path\\to/dir', 'path/to/dir'],
+        ['something\\deep\\..\\file.txt', 'something/file.txt'],
+    ])('a backslash separates on Windows, normalizing "%s" to "%s"', (path, expected) => {
+        expect(normalizer.normalizePath(path)).toEqual(expected);
+    });
+
+    testOnWindows.each([
+        ['..\\file.txt'],
+        ['something\\..\\..\\file.txt'],
+        ['something/..\\../file.txt'],
+    ])('detecting path traversal with a backslash on Windows on "%s"', (path) => {
+        expect(() => normalizer.normalizePath(path)).toThrow(PathTraversalDetected);
+    });
+
+    testOnWindows('rejecting relative paths with a backslash on Windows', () => {
+        expect(() => new PathNormalizerV1(true).normalizePath('something\\..\\file.txt')).toThrow(PathTraversalDetected);
+    });
+
+    testOnPosix('a backslash is part of a name on other platforms', () => {
+        expect(normalizer.normalizePath('some\\file.txt')).toEqual('some\\file.txt');
     });
 })

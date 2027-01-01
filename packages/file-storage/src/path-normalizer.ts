@@ -1,4 +1,4 @@
-import {join} from 'node:path';
+import {posix, sep} from 'node:path';
 
 export interface PathNormalizer {
     normalizePath(path: string): string
@@ -13,6 +13,11 @@ export class PathNormalizerV1 implements PathNormalizer {
     }
 
     normalizePath(path: string): string {
+        if (sep === '\\') {
+            // Windows also separates with a backslash, anywhere else it is part of a name
+            path = path.replaceAll(sep, '/');
+        }
+
         if (funkyWhiteSpaceRegex.test(path)) {
             throw CorruptedPathDetected.unexpectedWhitespace(path);
         }
@@ -21,7 +26,7 @@ export class PathNormalizerV1 implements PathNormalizer {
             throw PathTraversalDetected.forPath(path);
         }
 
-        const normalized = join(...(path.split('/')));
+        const normalized = posix.join(...(path.split('/')));
 
         if (normalized.indexOf('../') !== -1 || normalized == '..') {
             throw PathTraversalDetected.forPath(path);
