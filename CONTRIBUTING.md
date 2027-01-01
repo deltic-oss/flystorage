@@ -30,8 +30,11 @@ versions.
 
 ## Dependency updates
 
-Renovate opens the PRs (`renovate.json`), and `scripts/dependency-changesets.ts` turns merged updates
-into releases by comparing each package's dependencies with its last published version.
+Renovate opens the PRs (`renovate.json`). When an update changes what a package depends on, Renovate
+runs `scripts/dependency-changesets.ts`, which adds the changeset to the PR.
+
+When you change a package's dependencies yourself, run `node scripts/dependency-changesets.ts` before
+you commit, or describe the change with `pnpm changeset`.
 
 | Update | PR | Release |
 | --- | --- | --- |

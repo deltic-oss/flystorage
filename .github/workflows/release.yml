@@ -41,8 +41,6 @@ jobs:
           package-manager-cache: false
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Write changesets for dependency updates
-        run: node scripts/dependency-changesets.ts
       - name: Select Changesets mode
         id: select-mode
         uses: changesets/action/select-mode@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
@@ -69,9 +67,14 @@ jobs:
           package-manager-cache: false
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Write changesets for dependency updates
-        id: dependencies
-        run: node scripts/dependency-changesets.ts
+      # Before the next steps, which remove the changesets. Renovate's are named dependencies-*.md.
+      - name: Look for anything but compatible dependency updates
+        id: changesets
+        run: |
+          others=$(find .changeset -name '*.md' ! -name 'dependencies-*.md' ! -name README.md)
+          larger=$(find .changeset -name 'dependencies-*.md' -exec grep -lE '^"[^"]+": (major|minor)$' {} +) || true
+          if [ -z "$others$larger" ]; then automerge=true; else automerge=false; fi
+          echo "automerge=$automerge" | tee -a "$GITHUB_OUTPUT"
       # The checks do not run on a PR made with the workflow's own token.
       - name: Get a token as the app
         id: app-token
@@ -94,7 +97,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ steps.version.outputs.pr-number }}
-          AUTOMERGE: ${{ steps.dependencies.outputs.automerge }}
+          AUTOMERGE: ${{ steps.changesets.outputs.automerge }}
         run: |
           if [ "$AUTOMERGE" = "true" ]; then
             gh pr merge "$PR" --auto --merge

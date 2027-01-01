@@ -1,17 +1,18 @@
 /**
- * Writes a changeset for every package whose dependencies on main differ from the ones it was last
- * published with, so that a merged dependency update leads to a release:
+ * Writes a changeset for every package whose dependencies differ from the last commit:
  *
  * - a raised minimum version, or an added dependency, is a patch;
  * - a version that is breaking for the dependency (semver) is breaking for the package too: a major.
  *
- * Run by .github/workflows/release.yml. It compares with the registry instead of with Git, so it
- * works for any dependency change, whoever made it, and can run any number of times.
+ * Renovate runs this in its update PRs (postUpgradeTasks in renovate.json), with the base branch
+ * checked out and the update not committed yet. That is a clone without node_modules, so this can
+ * only import what Node.js has built in. It also works for an uncommitted change of your own.
  */
-import {appendFileSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import semver from 'semver';
 
 type Dependencies = Record<string, string>;
 
@@ -30,17 +31,26 @@ export type DependencyChange = {
 
 const isInternal = (range: string) => range.startsWith('workspace:');
 
-function isBreaking(from: string, to: string): boolean {
-    const [before, after] = [semver.minVersion(from), semver.minVersion(to)];
+/** The part of a version that only changes in a breaking release: 1.2.3 → 1, 0.2.3 → 0.2, 0.0.3 → 0.0.3 */
+function breakingPart(range: string): string {
+    const [, major, minor = '0', patch = '0'] = /(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(range) ?? [];
 
-    return before !== null && after !== null && semver.gt(after, before) && !semver.satisfies(after, `^${before}`);
+    if (major === undefined) {
+        return range;
+    }
+
+    return major !== '0' ? major : minor !== '0' ? `0.${minor}` : `0.0.${patch}`;
 }
 
-export function changesBetween(published: Manifest, current: Manifest): DependencyChange[] {
+const isBreaking = (from: string, to: string) => breakingPart(from) !== breakingPart(to);
+
+const alternatives = (range: string) => range.split('||').map(alternative => alternative.trim());
+
+export function changesBetween(previous: Manifest, current: Manifest): DependencyChange[] {
     const changes: DependencyChange[] = [];
 
     for (const [name, range] of Object.entries(current.dependencies ?? {})) {
-        const before = published.dependencies?.[name];
+        const before = previous.dependencies?.[name];
 
         // Changesets releases the packages that depend on another package in this repository.
         if (range === before || isInternal(range)) {
@@ -53,14 +63,14 @@ export function changesBetween(published: Manifest, current: Manifest): Dependen
     }
 
     for (const [name, range] of Object.entries(current.peerDependencies ?? {})) {
-        const before = published.peerDependencies?.[name];
+        const before = previous.peerDependencies?.[name];
 
         if (range === before || isInternal(range)) {
             continue;
         }
 
         // Only a range that still allows everything it did before leaves existing installs alone.
-        const widened = before !== undefined && semver.subset(before, range);
+        const widened = before !== undefined && alternatives(before).every(alternative => alternatives(range).includes(alternative));
         changes.push({
             bump: widened ? 'patch' : 'major',
             description: before === undefined
@@ -78,53 +88,33 @@ export function changesetFor(name: string, changes: DependencyChange[]): string 
     return `---\n"${name}": ${bump}\n---\n\n${changes.map(change => change.description).join('\n\n')}\n`;
 }
 
-async function publishedManifest({name, version}: Manifest): Promise<Manifest | undefined> {
-    const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}/${version}`);
-
-    // Not published yet: the release that is about to happen includes the current dependencies.
-    if (response.status === 404) {
-        return undefined;
-    }
-
-    if (!response.ok) {
-        throw new Error(`Unable to fetch ${name}@${version} from the registry: ${response.status}`);
-    }
-
-    return await response.json() as Manifest;
+/** Unique to the change, so that it never overwrites the changeset of an update that is not released yet. */
+export function changesetFile(directory: string, changeset: string): string {
+    return `dependencies-${directory}-${createHash('sha256').update(changeset).digest('hex').slice(0, 8)}.md`;
 }
 
-async function main(): Promise<void> {
+function main(): void {
     const root = resolve(import.meta.dirname, '..');
-    const changesetDirectory = join(root, '.changeset');
-    const written = readdirSync(changesetDirectory).filter(file => file.endsWith('.md') && file !== 'README.md' && !file.startsWith('dependencies-'));
-    let hasMajor = false;
-    let count = 0;
+    const git = (...args: string[]) => execFileSync('git', args, {cwd: root, encoding: 'utf8'});
+    const manifests = git('ls-tree', '-r', '--name-only', 'HEAD', 'packages/')
+        .split('\n')
+        .filter(path => /^packages\/[^/]+\/package\.json$/.test(path));
 
-    for (const directory of readdirSync(join(root, 'packages'))) {
-        const manifest = JSON.parse(readFileSync(join(root, 'packages', directory, 'package.json'), 'utf8')) as Manifest;
-        const published = manifest.private ? undefined : await publishedManifest(manifest);
-        const changes = published === undefined ? [] : changesBetween(published, manifest);
+    for (const path of manifests) {
+        const current = JSON.parse(readFileSync(join(root, path), 'utf8')) as Manifest;
+        const changes = current.private ? [] : changesBetween(JSON.parse(git('show', `HEAD:${path}`)) as Manifest, current);
 
         if (changes.length === 0) {
             continue;
         }
 
-        const changeset = changesetFor(manifest.name, changes);
-        writeFileSync(join(changesetDirectory, `dependencies-${directory}.md`), changeset);
-        console.log(changeset);
-        hasMajor ||= changes.some(change => change.bump === 'major');
-        count++;
-    }
-
-    // A release of nothing but compatible dependency updates needs nobody to look at it.
-    const automerge = count > 0 && written.length === 0 && !hasMajor;
-    console.log(`${count} package(s) with dependency updates, ${written.length} other changeset(s), automerge: ${automerge}`);
-
-    if (process.env.GITHUB_OUTPUT) {
-        appendFileSync(process.env.GITHUB_OUTPUT, `automerge=${automerge}\n`);
+        const changeset = changesetFor(current.name, changes);
+        const file = join('.changeset', changesetFile(path.split('/')[1]!, changeset));
+        writeFileSync(join(root, file), changeset);
+        console.log(`${file}\n${changeset}`);
     }
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    await main();
+    main();
 }

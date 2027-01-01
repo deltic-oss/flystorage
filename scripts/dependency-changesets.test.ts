@@ -1,4 +1,4 @@
-import {changesBetween, changesetFor, Manifest} from './dependency-changesets.js';
+import {changesBetween, changesetFile, changesetFor, Manifest} from './dependency-changesets.js';
 
 const manifest = (dependencies: Record<string, string>, peerDependencies: Record<string, string> = {}): Manifest => ({
     name: '@flystorage/example',
@@ -6,7 +6,7 @@ const manifest = (dependencies: Record<string, string>, peerDependencies: Record
     dependencies,
     peerDependencies,
 });
-const bumps = (published: Manifest, current: Manifest) => changesBetween(published, current).map(change => change.bump);
+const bumps = (previous: Manifest, current: Manifest) => changesBetween(previous, current).map(change => change.bump);
 
 describe('dependency changesets', () => {
     test.each([
@@ -15,6 +15,8 @@ describe('dependency changesets', () => {
         ['a new major version', '^21.3.4', '^22.0.0', ['major']],
         ['a new minor version before 1.0.0', '^0.22.1', '^0.23.0', ['major']],
         ['a new patch version before 1.0.0', '^0.22.1', '^0.22.4', ['patch']],
+        ['a new patch version before 0.1.0', '^0.0.3', '^0.0.4', ['major']],
+        ['a range that no version can be read from', '^1.0.0', 'latest', ['major']],
         ['an unchanged version', '^3.0.2', '^3.0.2', []],
         ['a workspace package', '^1.1.0', 'workspace:^', []],
     ])('%s of a dependency', (_, before, after, expected) => {
@@ -41,5 +43,14 @@ describe('dependency changesets', () => {
         expect(changesetFor('@flystorage/example', changes)).toEqual(
             '---\n"@flystorage/example": major\n---\n\nUpdate `a` from ^1.0.0 to ^1.1.0\n\nUpdate `b` from ^1.0.0 to ^2.0.0\n',
         );
+    });
+
+    test('a later update of the same package gets a file of its own', () => {
+        const first = changesetFor('@flystorage/example', changesBetween(manifest({a: '^1.0.0'}), manifest({a: '^1.1.0'})));
+        const second = changesetFor('@flystorage/example', changesBetween(manifest({a: '^1.1.0'}), manifest({a: '^1.2.0'})));
+
+        expect(changesetFile('example', first)).toMatch(/^dependencies-example-[0-9a-f]{8}\.md$/);
+        expect(changesetFile('example', first)).toEqual(changesetFile('example', first));
+        expect(changesetFile('example', second)).not.toEqual(changesetFile('example', first));
     });
 });

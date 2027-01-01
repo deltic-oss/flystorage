@@ -10,21 +10,30 @@
     "postUpdateOptions": [
         "pnpmDedupe"
     ],
+    "postUpgradeTasks": {
+        "commands": [
+            "node scripts/dependency-changesets.ts"
+        ],
+        "fileFilters": [
+            ".changeset/dependencies-*.md"
+        ],
+        "executionMode": "branch"
+    },
     "ignorePaths": [
         "**/node_modules/**",
         "packed/**"
     ],
     "lockFileMaintenance": {
-        "description": "Refreshes the dependencies of dependencies, which no package.json names.",
+        "description": "Refreshes the dependencies of dependencies, which no package.json names. On the first Monday of the month, since the workflow does not run at weekends.",
         "enabled": true,
         "automerge": true,
         "schedule": [
-            "before 8am on the first day of the month"
+            "* 0-7 1-7 * 1"
         ]
     },
     "packageRules": [
         {
-            "description": "Raises the minimum versions in package.json, which releases a patch of the packages involved (.github/workflows/release.yml). Once a week, because the AWS SDK has a release almost every day.",
+            "description": "Raises the minimum versions in package.json, which releases a patch of the packages involved (postUpgradeTasks). Once a week, because the AWS SDK has a release almost every day.",
             "groupName": "non-major-updates",
             "groupSlug": "non-major-updates",
             "matchManagers": [
