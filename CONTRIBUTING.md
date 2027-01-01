@@ -54,6 +54,10 @@ but compatible dependency updates in it; with any other change in there, it wait
 
 Both workflows do nothing until this is done.
 
+They run in the `release` environment (Settings → Environments), which only `main` can use. A PR can
+change a workflow, also to read a secret or to publish, but not from that environment. So keep the
+app's key out of the repository's own secrets, and always name the environment in `npm trust`.
+
 1. Create a GitHub App in the `deltic-oss` organisation, without a webhook, with these repository
    permissions: Contents, Pull requests, Issues, Workflows, Checks and Commit statuses (read and
    write), Administration and Dependabot alerts (read). Install it on this repository only.
@@ -62,8 +66,10 @@ Both workflows do nothing until this is done.
 3. Let the release workflow publish each package (npm 11.15 or later, asks for your second factor):
 
    ```bash
-   for package in aws-s3 azure-storage-blob chaos file-storage google-cloud-storage in-memory local-fs mount-manager multer-storage stream-mime-type; do npm trust github "@flystorage/$package" --repo deltic-oss/flystorage --file release.yml --allow-publish --yes; done
+   for package in aws-s3 azure-storage-blob chaos file-storage google-cloud-storage in-memory local-fs mount-manager multer-storage stream-mime-type; do npm trust github "@flystorage/$package" --repo deltic-oss/flystorage --file release.yml --env release --allow-publish --yes; done
    ```
 
-4. In the repository's Actions settings, add the secret `RENOVATE_PRIVATE_KEY` (a private key of the
-   app), and then the variable `RENOVATE_CLIENT_ID` (its client ID), which turns both workflows on.
+4. Add `RENOVATE_PRIVATE_KEY` (a private key of the app) as a secret of the `release` environment:
+   `gh secret set RENOVATE_PRIVATE_KEY --env release --repo deltic-oss/flystorage < key.pem`.
+5. In the repository's Actions settings, add the variable `RENOVATE_CLIENT_ID` (the app's client ID),
+   which turns both workflows on.

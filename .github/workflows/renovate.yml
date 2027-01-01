@@ -19,6 +19,10 @@ jobs:
     # Off until the GitHub App is set up (CONTRIBUTING.md).
     if: vars.RENOVATE_CLIENT_ID != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Has the app's private key, and is only available on main (CONTRIBUTING.md).
+    environment:
+      name: release
+      deployment: false
     steps:
       - name: Checkout the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
