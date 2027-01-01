@@ -8,7 +8,7 @@ export default defineConfig({
         alias: [
             {
                 find: /^@flystorage\/(.*)$/,
-                replacement: path.join(new URL(import.meta.url).pathname, '../packages', '$1', 'src/index.ts'),
+                replacement: path.join(import.meta.dirname, 'packages', '$1', 'src/index.ts'),
             }
         ]
     },

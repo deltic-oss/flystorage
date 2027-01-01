@@ -9,8 +9,7 @@ import {
 import {BinaryToTextEncoding, createHash, randomBytes} from 'crypto';
 import * as path from 'node:path';
 import {LocalStorageAdapter, LocalTemporaryUrlGenerator, LocalTemporaryUrlOptions} from './local-file-storage.js';
-import {execSync} from 'child_process';
-import {createReadStream} from 'node:fs';
+import {createReadStream, rmSync} from 'node:fs';
 import {closeReadable} from "@flystorage/file-storage";
 
 const rootDirectory = path.resolve(process.cwd(), 'fixtures/test-files');
@@ -31,7 +30,7 @@ describe('LocalStorageAdapter', () => {
         );
     })
     beforeAll(() => {
-        execSync(`rm -rf ${rootDirectory}/*`);
+        rmSync(rootDirectory, {recursive: true, force: true});
     });
 
     test('preparing uploads is not supported by default', async () => {
@@ -257,6 +256,21 @@ describe('LocalStorageAdapter', () => {
         expect(non_deep_listing).toEqual(deep_listing);
     });
 
+    test('listed paths are separated by a slash and can be used as they are', async () => {
+        await storage.write('deeply/nested/file.txt', 'contents');
+
+        const listing = await storage.list('deeply', {deep: true}).toArray();
+
+        expect(listing.map(l => l.path).sort()).toEqual(['deeply/nested', 'deeply/nested/file.txt']);
+        expect(await storage.readToString(listing.find(l => l.isFile)!.path)).toEqual('contents');
+    });
+
+    (path.sep === '\\' ? test : test.skip)('a backslash does not lead out of the root directory on Windows', async () => {
+        await expect(storage.write('..\\outside.txt', 'contents')).rejects.toThrowError('Path traversal detected');
+        await expect(storage.readToString('nested\\..\\..\\outside.txt')).rejects.toThrowError('Path traversal detected');
+        await expect(storage.readToString('nested/../../outside.txt')).rejects.toThrowError('Path traversal detected');
+    });
+
     test('filtering out directories for a deep listing', async () => {
         await storage.write('deeply/nested/directory.txt', 'contents');
 
@@ -269,9 +283,9 @@ describe('LocalStorageAdapter', () => {
     });
 
     test('generating a public urls works when the base URL is provided in the constructor', async () => {
-        const url = await storage.publicUrl('some/path.txt');
+        const url = await storage.publicUrl('some/deep/path.txt');
 
-        expect(url).toEqual('https://default.com/some/path.txt');
+        expect(url).toEqual('https://default.com/some/deep/path.txt');
     });
 
     test('generating a public urls works when the base URL is provided as an option', async () => {

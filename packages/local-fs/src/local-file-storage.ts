@@ -48,11 +48,7 @@ export class BaseUrlLocalPublicUrlGenerator implements LocalPublicUrlGenerator {
 
         const base = options.baseUrl.endsWith('/') ? options.baseUrl : `${options.baseUrl}/`;
 
-        if (sep === '\\' && path.includes(sep)) {
-            path = path.replace(sep, '/');
-        }
-
-        return `${base}${path}`;
+        return `${base}${toStoragePath(path)}`;
     }
 }
 
@@ -73,6 +69,13 @@ export class FailingLocalTemporaryUrlGenerator implements LocalTemporaryUrlGener
 type FileTypePackage = typeof import('file-type');
 let fileTypeImport: Promise<FileTypePackage> | undefined;
 let fileTypes: FileTypePackage | undefined = undefined;
+
+/**
+ * Paths in a storage are separated by a slash on every platform.
+ */
+function toStoragePath(path: string): string {
+    return path.replaceAll(sep, '/');
+}
 
 function maybeAbort(signal?: AbortSignal) {
     if (signal?.aborted) {
@@ -205,9 +208,11 @@ export class LocalStorageAdapter implements StorageAdapter {
 
             yield this.mapStatToEntry(
                 item,
-                item.isFile()
-                    ? this.prefixer.stripFilePath(itemPath)
-                    : this.prefixer.stripDirectoryPath(itemPath)
+                toStoragePath(
+                    item.isFile()
+                        ? this.prefixer.stripFilePath(itemPath)
+                        : this.prefixer.stripDirectoryPath(itemPath)
+                ),
             );
         }
     }
