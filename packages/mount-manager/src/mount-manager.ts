@@ -8,6 +8,7 @@ import {
   FileContents,
   FileInfo,
   FileStorageReadWriter,
+  LazyDirectoryListing,
   ListOptions,
   MimeTypeOptions,
   MiscellaneousOptions,
@@ -260,7 +261,7 @@ export class MountManager implements FileStorageReadWriter {
         }
       })();
 
-      return new DirectoryListing(mapped, path, options?.deep ?? false);
+      return new LazyDirectoryListing(mapped, path, options?.deep ?? false);
     } catch (error) {
       throw UnableToListDirectory.because(
         errorToMessage(error),

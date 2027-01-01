@@ -2,6 +2,7 @@ import {AwsS3StorageAdapter} from '@flystorage/aws-s3';
 import {AzureStorageBlobStorageAdapter} from '@flystorage/azure-storage-blob';
 import {AlwaysThrowError, ChaosStorageAdapterDecorator} from '@flystorage/chaos';
 import {
+    type DirectoryListing,
     FileStorage,
     type FileStorageReader,
     type FileStorageReadWriter,
@@ -31,6 +32,7 @@ const storage: FileStorageReadWriter = new FileStorage(adapters[0]!);
 const mounts: FileStorageReadWriter = new MountManager({storage});
 const reader: FileStorageReader = mounts;
 const writer: FileStorageWriter = mounts;
+const listing: DirectoryListing = reader.list('storage://').filter(entry => entry.isFile);
 const contents: Promise<string> = reader.readToString('storage://file.txt');
 const mimeType: Promise<[string | undefined, Readable]> = resolveMimeType('file.txt', Readable.from([]));
 
@@ -39,4 +41,4 @@ multer({storage: new FlystorageMulterStorageEngine(writer, async (_action, _requ
 // @ts-expect-error fails when the types of the packages are missing, since anything goes with those
 new FileStorage('not an adapter');
 
-export {contents, mimeType};
+export {contents, listing, mimeType};

@@ -104,7 +104,13 @@ export interface StorageAdapter {
     fileSize(path: string, options: MiscellaneousOptions): Promise<number>;
 }
 
-export class DirectoryListing implements AsyncIterable<StatEntry> {
+export interface DirectoryListing extends AsyncIterable<StatEntry> {
+    toArray(sorted?: boolean): Promise<StatEntry[]>;
+
+    filter(filter: (entry: StatEntry) => boolean): DirectoryListing;
+}
+
+export class LazyDirectoryListing implements DirectoryListing {
     constructor(
         private readonly listing: AsyncGenerator<StatEntry>,
         private readonly path: string,
@@ -131,7 +137,7 @@ export class DirectoryListing implements AsyncIterable<StatEntry> {
             }
         })();
 
-        return new DirectoryListing(filtered, this.path, this.deep);
+        return new LazyDirectoryListing(filtered, this.path, this.deep);
     }
 
     async* [Symbol.asyncIterator]() {
@@ -558,7 +564,7 @@ export class FileStorage implements FileStorageReadWriter {
             deep: options.deep ?? false,
         };
 
-        return new DirectoryListing(
+        return new LazyDirectoryListing(
             this.adapter.list(this.pathNormalizer.normalizePath(path), adapterOptions),
             path,
             adapterOptions.deep,

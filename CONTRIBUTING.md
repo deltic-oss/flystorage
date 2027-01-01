@@ -18,8 +18,8 @@ concerns the workspace: installing, running something in every package, and publ
 When a change is meant for users of a package, run `pnpm changeset` and commit the file it writes. It
 says which packages change, whether that is a patch, minor or major, and what goes in the changelog.
 
-A major of `file-storage` is also one for every package that depends on it, since they accept or extend
-its classes. Changesets only makes that a patch, so name those packages in the changeset too.
+A major of `file-storage` is also one for every package that depends on it, since its
+types and errors are part of theirs. Changesets only makes that a patch, so name those packages in the changeset too.
 
 ## Releases
 
