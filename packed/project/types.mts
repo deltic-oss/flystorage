@@ -1,7 +1,13 @@
 import {AwsS3StorageAdapter} from '@flystorage/aws-s3';
 import {AzureStorageBlobStorageAdapter} from '@flystorage/azure-storage-blob';
 import {AlwaysThrowError, ChaosStorageAdapterDecorator} from '@flystorage/chaos';
-import {FileStorage, type StorageAdapter} from '@flystorage/file-storage';
+import {
+    FileStorage,
+    type FileStorageReader,
+    type FileStorageReadWriter,
+    type FileStorageWriter,
+    type StorageAdapter,
+} from '@flystorage/file-storage';
 import {GoogleCloudStorageAdapter} from '@flystorage/google-cloud-storage';
 import {InMemoryStorageAdapter} from '@flystorage/in-memory';
 import {LocalStorageAdapter} from '@flystorage/local-fs';
@@ -21,11 +27,14 @@ const adapters: StorageAdapter[] = [
     new ChaosStorageAdapterDecorator(new InMemoryStorageAdapter(), new AlwaysThrowError(() => new Error())),
     new LocalStorageAdapter('directory'),
 ];
-const storage = new FileStorage(adapters[0]!);
-const contents: Promise<string> = new MountManager({storage}).readToString('storage://file.txt');
+const storage: FileStorageReadWriter = new FileStorage(adapters[0]!);
+const mounts: FileStorageReadWriter = new MountManager({storage});
+const reader: FileStorageReader = mounts;
+const writer: FileStorageWriter = mounts;
+const contents: Promise<string> = reader.readToString('storage://file.txt');
 const mimeType: Promise<[string | undefined, Readable]> = resolveMimeType('file.txt', Readable.from([]));
 
-multer({storage: new FlystorageMulterStorageEngine(storage, async (_action, _request, file) => file.originalname)});
+multer({storage: new FlystorageMulterStorageEngine(writer, async (_action, _request, file) => file.originalname)});
 
 // @ts-expect-error fails when the types of the packages are missing, since anything goes with those
 new FileStorage('not an adapter');

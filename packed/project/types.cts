@@ -1,6 +1,7 @@
-import {FileStorage} from '@flystorage/file-storage';
+import {FileStorage, type FileStorageReader} from '@flystorage/file-storage';
 import {InMemoryStorageAdapter} from '@flystorage/in-memory';
 
-const contents: Promise<string> = new FileStorage(new InMemoryStorageAdapter()).readToString('file.txt');
+const reader: FileStorageReader = new FileStorage(new InMemoryStorageAdapter());
+const contents: Promise<string> = reader.readToString('file.txt');
 
 export {contents};

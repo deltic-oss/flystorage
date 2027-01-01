@@ -1,5 +1,5 @@
 import type {StorageEngine} from 'multer';
-import {FileStorage} from '@flystorage/file-storage';
+import type {FileStorageWriter} from '@flystorage/file-storage';
 
 // Express's Request, by way of multer's own types: this package does not depend on express.
 type Request = Parameters<StorageEngine['_handleFile']>[0];
@@ -8,7 +8,7 @@ export type DestinationResolver = (action: 'handle' | 'remove', req: Request, fi
 
 export class FlystorageMulterStorageEngine implements StorageEngine {
     constructor(
-        private readonly storage: FileStorage,
+        private readonly storage: FileStorageWriter,
         private readonly destinationResolver: DestinationResolver,
     ) {
     }

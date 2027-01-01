@@ -7,7 +7,7 @@ import {
   errorToMessage,
   FileContents,
   FileInfo,
-  FileStorage,
+  FileStorageReadWriter,
   ListOptions,
   MimeTypeOptions,
   MiscellaneousOptions,
@@ -46,15 +46,11 @@ import { UnableToResolveFilesystemMount } from "./errors.js";
 
 const FILESYSTEM_SCHEME_SEPARATOR = "://";
 
-type FileStoragePublicMethods = {
-  [K in keyof FileStorage as FileStorage[K] extends (...args: any[]) => any ? K : never]: FileStorage[K];
-};
-
-export class MountManager implements FileStoragePublicMethods {
-  private filesystems: Record<string, FileStorage>;
+export class MountManager implements FileStorageReadWriter {
+  private filesystems: Record<string, FileStorageReadWriter>;
 
   constructor(
-    filesystems: Record<string, FileStorage>,
+    filesystems: Record<string, FileStorageReadWriter>,
     private readonly options: ConfigurationOptions = {},
   ) {
     this.filesystems = filesystems;
@@ -411,7 +407,7 @@ export class MountManager implements FileStoragePublicMethods {
     await this.deleteFile(source, options);
   }
 
-  private determineFilesystemAndPath(path: string): { mountPoint: string, filesystem: FileStorage, path: string } {
+  private determineFilesystemAndPath(path: string): { mountPoint: string, filesystem: FileStorageReadWriter, path: string } {
     const schemeSeparatorIndex = path.indexOf(FILESYSTEM_SCHEME_SEPARATOR);
     if (schemeSeparatorIndex === -1) {
       throw UnableToResolveFilesystemMount.becauseTheSeparatorIsMissing(path, { context: { path } });

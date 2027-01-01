@@ -1,6 +1,7 @@
 import {
     FileInfo,
     FileStorage,
+    FileStorageReadWriter,
     normalizeExpiryToMilliseconds, UnableToReadFile,
     UploadRequest,
     Visibility,
@@ -13,7 +14,7 @@ import {createReadStream} from 'node:fs';
 import {closeReadable} from "@flystorage/file-storage";
 
 const rootDirectory = path.resolve(process.cwd(), 'fixtures/test-files');
-let storage: FileStorage;
+let storage: FileStorageReadWriter;
 
 describe('LocalStorageAdapter', () => {
     beforeEach(() => {

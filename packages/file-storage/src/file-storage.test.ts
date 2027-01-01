@@ -1,6 +1,9 @@
-import {FileStorage, UploadRequest, UploadRequestOptions} from './file-storage.js';
+import {FileStorage, FileStorageReadWriter, UploadRequest, UploadRequestOptions} from './file-storage.js';
 import {InMemoryStorageAdapter} from '@flystorage/in-memory';
 import {createHash} from 'crypto';
+
+// Stops compiling when FileStorage gets a public method that the interfaces lack.
+const methodOfTheInterfaces = (method: keyof FileStorage): keyof FileStorageReadWriter => method;
 
 describe('FileStorage', () => {
     test('calculating a checksum through a fallback', async () => {

@@ -7,6 +7,7 @@ import {
 } from '@aws-sdk/client-s3';
 import {
     FileStorage,
+    FileStorageReadWriter,
     readableToString,
     Visibility,
     closeReadable,
@@ -23,7 +24,7 @@ import 'dotenv/config';
 import {PassThrough} from 'node:stream';
 
 let client: S3Client;
-let storage: FileStorage;
+let storage: FileStorageReadWriter;
 let bucket = 'flysystem-check';
 const testSegment = randomBytes(10).toString('hex');
 
