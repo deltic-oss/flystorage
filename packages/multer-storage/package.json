@@ -4,7 +4,7 @@
   "version": "1.2.0",
   "dependencies": {
     "@flystorage/file-storage": "workspace:^",
-    "multer": "^2.1.1"
+    "multer": "^2.5.0"
   },
   "description": "",
   "exports": {

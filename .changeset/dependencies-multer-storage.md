@@ -2,4 +2,4 @@
 "@flystorage/multer-storage": patch
 ---
 
-Update `multer` from ^2.0.2 to ^2.1.1
+Update `multer` from ^2.0.2 to ^2.5.0
