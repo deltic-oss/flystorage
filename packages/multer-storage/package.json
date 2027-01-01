@@ -4,7 +4,7 @@
   "version": "1.2.0",
   "dependencies": {
     "@flystorage/file-storage": "workspace:^",
-    "multer": "^2.1.1"
+    "multer": "^2.5.0"
   },
   "description": "",
   "exports": {
@@ -30,8 +30,11 @@
   "homepage": "https://flystorage.dev/tools/multer/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
-    "directory": "packages/aws-s3"
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
+    "directory": "packages/multer-storage"
+  },
+  "engines": {
+    "node": ">=22.14"
   },
   "license": "MIT",
   "devDependencies": {

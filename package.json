@@ -5,6 +5,8 @@
   "scripts": {
     "build": "tsdown",
     "watch": "tsdown --watch",
+    "pack": "rm -rf ./packed/tarballs/ && pnpm -r --filter './packages/*' pack --pack-destination \"$PWD/packed/tarballs\"",
+    "smoke-test": "node --run build && node --run pack && node packed/smoke-test.mjs",
     "clean": "rm -rf ./packages/*/dist/",
     "clean:build": "node --run clean && node --run build",
     "ts": "node --import tsx/esm",
@@ -14,6 +16,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
+    "@changesets/cli": "^3.2.0",
     "@flystorage/in-memory": "workspace:^",
     "@flystorage/local-fs": "workspace:^",
     "@types/express": "^5.0.6",

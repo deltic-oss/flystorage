@@ -18,7 +18,7 @@
   "author": "Frank de Jonge (https://frankdejonge.nl)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/file-storage"
   },
   "homepage": "https://flystorage.dev/",
@@ -30,5 +30,8 @@
     "filesystems",
     "storage"
   ],
+  "engines": {
+    "node": ">=22.14"
+  },
   "license": "MIT"
 }

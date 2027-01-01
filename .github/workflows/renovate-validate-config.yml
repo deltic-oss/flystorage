@@ -1,0 +1,33 @@
+name: Validate the Renovate config
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - renovate.json
+      - .github/renovate-runner.json
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Files named on the command line are taken as the bot's own config unless --no-global says otherwise.
+      - name: Validate renovate.json
+        run: >-
+          docker run --rm -v "${{ github.workspace }}:/usr/src/app/config:ro"
+          ghcr.io/renovatebot/renovate:45
+          renovate-config-validator --strict --no-global /usr/src/app/config/renovate.json
+      - name: Validate the runner's config
+        run: >-
+          docker run --rm -v "${{ github.workspace }}:/usr/src/app/config:ro"
+          ghcr.io/renovatebot/renovate:45
+          renovate-config-validator --strict /usr/src/app/config/.github/renovate-runner.json

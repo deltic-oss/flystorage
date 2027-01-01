@@ -32,8 +32,11 @@
   "homepage": "https://flystorage.dev/adapter/in-memory/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/in-memory"
+  },
+  "engines": {
+    "node": ">=22.14"
   },
   "license": "MIT"
 }

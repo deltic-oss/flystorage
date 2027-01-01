@@ -29,8 +29,11 @@
   "homepage": "https://flystorage.dev/tools/chaos/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/chaos"
+  },
+  "engines": {
+    "node": ">=22.14"
   },
   "license": "MIT"
 }

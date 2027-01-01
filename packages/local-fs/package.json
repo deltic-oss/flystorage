@@ -31,11 +31,11 @@
   "homepage": "https://flystorage.dev/adapter/local-fs/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/local-fs"
   },
   "engines": {
-    "node": ">=20.1.0"
+    "node": ">=22.14"
   },
   "license": "MIT"
 }

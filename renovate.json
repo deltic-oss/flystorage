@@ -1,0 +1,150 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": [
+        "config:recommended",
+        "helpers:pinGitHubActionDigests"
+    ],
+    "commitMessagePrefix": "[renovate]",
+    "minimumReleaseAge": "3 days",
+    "rangeStrategy": "bump",
+    "postUpdateOptions": [
+        "pnpmDedupe"
+    ],
+    "postUpgradeTasks": {
+        "commands": [
+            "node scripts/dependency-changesets.ts"
+        ],
+        "fileFilters": [
+            ".changeset/dependencies-*.md"
+        ],
+        "executionMode": "branch"
+    },
+    "ignorePaths": [
+        "**/node_modules/**",
+        "packed/**"
+    ],
+    "lockFileMaintenance": {
+        "description": "Refreshes the dependencies of dependencies, which no package.json names. On the first Monday of the month, since the workflow does not run at weekends.",
+        "enabled": true,
+        "automerge": true,
+        "schedule": [
+            "* 0-7 1-7 * 1"
+        ]
+    },
+    "packageRules": [
+        {
+            "description": "Raises the minimum versions in package.json, which releases a patch of the packages involved (postUpgradeTasks). Once a week, because the AWS SDK has a release almost every day.",
+            "groupName": "non-major-updates",
+            "groupSlug": "non-major-updates",
+            "matchManagers": [
+                "npm"
+            ],
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "schedule": [
+                "before 8am on monday"
+            ],
+            "automerge": true
+        },
+        {
+            "description": "Before 1.0.0 a minor can be breaking (semver), as with tsdown: a PR of its own, to review.",
+            "matchManagers": [
+                "npm"
+            ],
+            "matchUpdateTypes": [
+                "minor"
+            ],
+            "matchCurrentVersion": "<1.0.0",
+            "groupName": null,
+            "automerge": false
+        },
+        {
+            "description": "Majors of development dependencies are not part of a release, so passing checks are enough.",
+            "matchManagers": [
+                "npm"
+            ],
+            "matchDepTypes": [
+                "devDependencies"
+            ],
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "automerge": true
+        },
+        {
+            "description": "These write the published files, so their majors get a review.",
+            "matchPackageNames": [
+                "typescript",
+                "tsdown"
+            ],
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "automerge": false
+        },
+        {
+            "description": "Merging one of these releases a new major version of every package that depends on it, so they get a review.",
+            "matchFileNames": [
+                "packages/**"
+            ],
+            "matchDepTypes": [
+                "dependencies",
+                "peerDependencies"
+            ],
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "addLabels": [
+                "breaking"
+            ],
+            "automerge": false
+        },
+        {
+            "description": "The Node.js versions that a package supports, and those that the tests run on, are ours to change.",
+            "matchDepTypes": [
+                "engines",
+                "uses-with"
+            ],
+            "enabled": false
+        },
+        {
+            "description": "GitHub Actions, pinned to a commit. Their majors get a review.",
+            "groupName": "github-actions",
+            "groupSlug": "github-actions",
+            "matchManagers": [
+                "github-actions"
+            ],
+            "matchUpdateTypes": [
+                "minor",
+                "patch",
+                "pin",
+                "pinDigest",
+                "digest"
+            ],
+            "schedule": [
+                "before 8am on monday"
+            ],
+            "automerge": true
+        },
+        {
+            "description": "Keep @types/node on a major that the tests run on (qa-ubuntu-node.yml).",
+            "matchPackageNames": [
+                "@types/node"
+            ],
+            "allowedVersions": "<27"
+        }
+    ],
+    "vulnerabilityAlerts": {
+        "description": "rangeStrategy bump: a release has to require the fixed version, or existing lockfiles keep the vulnerable one.",
+        "enabled": true,
+        "rangeStrategy": "bump",
+        "vulnerabilityFixStrategy": "lowest",
+        "automerge": true,
+        "labels": [
+            "security"
+        ]
+    },
+    "osvVulnerabilityAlerts": true
+}

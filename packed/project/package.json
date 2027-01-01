@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "name": "flystorage-smoke-test",
+  "devDependencies": {
+    "@types/multer": "^2.1.0",
+    "@types/node": "^25.3.5",
+    "jest": "^30.0.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,10 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "platform": "github",
+    "branchPrefix": "renovate/",
+    "onboarding": false,
+    "requireConfig": "required",
+    "platformCommit": "enabled",
+    "repositories": ["deltic-oss/flystorage"],
+    "allowedCommands": ["^node scripts/dependency-changesets\\.ts$"]
+}

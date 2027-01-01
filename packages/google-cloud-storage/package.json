@@ -31,8 +31,11 @@
   "homepage": "https://flystorage.dev/adapter/google-cloud-storage/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/google-cloud-storage"
+  },
+  "engines": {
+    "node": ">=22.14"
   },
   "license": "MIT"
 }

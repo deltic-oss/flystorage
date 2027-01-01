@@ -1,0 +1,54 @@
+# Self-hosted Renovate, signed in as a GitHub App (CONTRIBUTING.md). What it updates, and how, is in
+# renovate.json; the bot's own settings are in .github/renovate-runner.json.
+name: Renovate
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1/8 * * 1-5'
+
+concurrency:
+  group: renovate
+
+# Only for the checkout, which reads .github/renovate-runner.json. Renovate uses the app's token.
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    # Off until the GitHub App is set up (CONTRIBUTING.md).
+    if: vars.RENOVATE_CLIENT_ID != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get a token as the app
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RENOVATE_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_PRIVATE_KEY }}
+
+      # Commits and PRs come from the app's bot account, whatever the app is called.
+      - name: Sign as the app's bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          bot="${APP_SLUG}[bot]"
+          id=$(gh api "/users/${bot}" --jq .id)
+          {
+            echo "RENOVATE_USERNAME=${bot}"
+            echo "RENOVATE_GIT_AUTHOR=${bot} <${id}+${bot}@users.noreply.github.com>"
+          } >> "$GITHUB_ENV"
+
+      - name: Run Renovate
+        uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
+        env:
+          LOG_LEVEL: info
+        with:
+          configurationFile: .github/renovate-runner.json
+          token: ${{ steps.app-token.outputs.token }}

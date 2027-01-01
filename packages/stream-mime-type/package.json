@@ -23,8 +23,11 @@
   "homepage": "https://flystorage.dev/tools/stream-mime-type/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/duna-oss/flystorage.git",
+    "url": "git+https://github.com/deltic-oss/flystorage.git",
     "directory": "packages/stream-mime-type"
+  },
+  "engines": {
+    "node": ">=22.14"
   },
   "license": "MIT"
 }
